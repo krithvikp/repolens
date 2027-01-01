@@ -21,7 +21,7 @@ Compose passes the token and log level to the API. To change other settings, add
 
 ## Without Docker
 
-You need Python 3.12 or newer and Node.js 20.19 or newer.
+You need Python 3.12 or newer and Node.js 22.22.2, 24.15 or 26 (or a newer release of these).
 
 ```bash
 cd backend

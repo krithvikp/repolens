@@ -4,7 +4,7 @@ RepoLens examines a public GitHub repository and explains how healthy it is. It 
 
 It uses fixed, [documented rules](docs/METHODOLOGY.md) and live data from the GitHub API. It makes no estimates: anything GitHub does not provide is shown as unknown and left out of the score.
 
-> **Status: 0.1.0, not yet production-ready.** The first version was tested without some of its dependencies installed. [Verification](docs/VERIFICATION.md) lists what has been run and what has not.
+> **Status: 0.1.0, an early release.** All automated checks pass, but it has not yet been used widely or run as a public service.
 
 ![A report: repository facts and a health score, with each indicator drawn as a strip of checks](docs/images/overview.png)
 
@@ -36,7 +36,7 @@ docker compose up --build
 
 Open <http://localhost:8080>.
 
-Without Docker you need Python 3.12 or newer and Node.js 20.19 or newer. Start the API:
+Without Docker you need Python 3.12 or newer and Node.js 22.22.2, 24.15 or 26 (or a newer release of these). Start the API:
 
 ```bash
 cd backend
