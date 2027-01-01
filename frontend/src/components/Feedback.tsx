@@ -22,7 +22,14 @@ const TITLES: Record<string, string> = {
   network: "No connection to the server",
 };
 
-export function ErrorPanel({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
+interface ErrorPanelProps {
+  error: ApiError;
+  onRetry: () => void;
+  /** The heading level. Use h2 on a page that has its own title. */
+  as?: "h1" | "h2";
+}
+
+export function ErrorPanel({ error, onRetry, as: Heading = "h1" }: ErrorPanelProps) {
   const retryTime =
     error.retryAt &&
     new Date(error.retryAt).toLocaleTimeString("en-GB", {
@@ -31,7 +38,9 @@ export function ErrorPanel({ error, onRetry }: { error: ApiError; onRetry: () =>
     });
   return (
     <div role="alert" className="max-w-xl rounded-md border border-bad p-6">
-      <h1 className="text-xl">{TITLES[error.code] ?? "The analysis did not finish"}</h1>
+      <Heading className="text-xl">
+        {TITLES[error.code] ?? "The analysis did not finish"}
+      </Heading>
       <p className="mt-2 text-muted">{error.message}</p>
       {retryTime && <p className="mt-2">The limit resets at {retryTime}.</p>}
       <button

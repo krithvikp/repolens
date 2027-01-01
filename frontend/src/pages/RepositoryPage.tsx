@@ -5,10 +5,11 @@ import { ErrorPanel, Loading, Notice } from "../components/Feedback";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useRequest } from "../hooks/useRequest";
 import { formatAgo, formatDate, formatNumber } from "../lib/format";
-import { repositoryPath } from "../lib/repository";
+import { comparisonPath, repositoryPath } from "../lib/repository";
 import { Link } from "../lib/router";
 import { ContributorsSection } from "./ContributorsSection";
 import { DocumentationSection } from "./DocumentationSection";
+import { HistorySection } from "./HistorySection";
 import { MaintenanceSection } from "./MaintenanceSection";
 import { OverviewSection } from "./OverviewSection";
 import { RecommendationsSection } from "./RecommendationsSection";
@@ -19,6 +20,7 @@ export const SECTIONS = {
   contributors: "Contributors",
   maintenance: "Maintenance",
   recommendations: "Recommendations",
+  history: "History",
 } as const;
 
 export type Section = keyof typeof SECTIONS;
@@ -101,6 +103,7 @@ function Report({ response, section, refreshed, onRefresh }: ReportProps) {
         {section === "contributors" && <ContributorsSection report={report} />}
         {section === "maintenance" && <MaintenanceSection report={report} />}
         {section === "recommendations" && <RecommendationsSection report={report} />}
+        {section === "history" && <HistorySection history={response.history} />}
       </div>
     </>
   );
@@ -152,10 +155,13 @@ function RepositoryHeader({
               <span className="text-muted">This repository has no description.</span>
             )}
           </p>
-          <p className="mt-2">
+          <p className="mt-2 flex flex-wrap gap-x-5">
             <a href={repository.url} className="link">
               View on GitHub
             </a>
+            <Link href={comparisonPath(repository)} className="link">
+              Compare with another
+            </Link>
           </p>
         </div>
         <div className="text-sm sm:text-right">

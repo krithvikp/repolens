@@ -3,13 +3,15 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { ActivitySeries, TrendPoint } from "../api/types";
-import { formatNumber, formatPeriod } from "../lib/format";
+import { formatDate, formatNumber, formatPeriod } from "../lib/format";
 
 interface Series {
   key: string;
@@ -181,5 +183,97 @@ export function ActivityChart({ title, noun, activity }: ActivityChartProps) {
         closed,
       }))}
     />
+  );
+}
+
+const DAY = 86_400_000;
+
+/** The overall score over time. The list of changes below it gives the same numbers. */
+export function ScoreChart({ points }: { points: { time: number; score: number }[] }) {
+  const times = points.map((point) => point.time);
+  const first = Math.min(...times);
+  const last = Math.max(...times);
+  const tick = (time: number) =>
+    new Date(time).toLocaleString(
+      "en-GB",
+      last - first < 2 * DAY
+        ? { hour: "2-digit", minute: "2-digit" }
+        : { day: "numeric", month: "short" },
+    );
+  return (
+    <figure className="min-w-0 rounded-md border border-line p-4 sm:p-5">
+      <figcaption>
+        <h2 className="text-lg">Overall score</h2>
+        <p className="mt-1 text-sm text-muted">
+          From {formatDate(new Date(first).toISOString())} to{" "}
+          {formatDate(new Date(last).toISOString())}, out of 100.
+        </p>
+      </figcaption>
+      <div className="mt-4 h-60" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={points}
+            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            accessibilityLayer={false}
+          >
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis
+              dataKey="time"
+              type="number"
+              scale="time"
+              domain={["dataMin", "dataMax"]}
+              tickFormatter={tick}
+              tick={{ fill: "var(--muted)", fontSize: 12 }}
+              tickLine={false}
+              axisLine={{ stroke: "var(--line-strong)" }}
+              minTickGap={32}
+              padding={{ left: 8, right: 8 }}
+            />
+            <YAxis
+              width={40}
+              domain={[0, 100]}
+              ticks={[0, 25, 50, 75, 100]}
+              tick={{ fill: "var(--muted)", fontSize: 12 }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip
+              isAnimationActive={false}
+              cursor={{ stroke: "var(--line-strong)" }}
+              content={({ active, payload, label }) =>
+                active && payload?.length ? (
+                  <div className="rounded border border-line-strong bg-page px-3 py-2 text-sm">
+                    <p>
+                      <span className="font-semibold">{String(payload[0]?.value)}</span> /
+                      100
+                    </p>
+                    <p className="text-muted">
+                      {new Date(Number(label)).toLocaleString("en-GB", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </p>
+                  </div>
+                ) : null
+              }
+            />
+            <Line
+              dataKey="score"
+              type="linear"
+              stroke="var(--series-1)"
+              strokeWidth={2}
+              dot={{
+                r: 4,
+                fill: "var(--series-1)",
+                stroke: "var(--page)",
+                strokeWidth: 2,
+              }}
+              activeDot={{ r: 5, stroke: "var(--page)", strokeWidth: 2 }}
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </figure>
   );
 }

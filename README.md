@@ -12,7 +12,11 @@ It uses fixed, [documented rules](docs/METHODOLOGY.md) and live data from the Gi
 | --- | --- | --- |
 | ![Start page with a search box and a guide to reading reports](docs/images/landing.png) | ![Documentation report listing missing files and why they matter](docs/images/documentation.png) | ![Recommendations ordered by priority](docs/images/recommendations.png) |
 
-These are screenshots of the real interface. The repository in them, `acme/workbench`, is invented test data.
+| History | Comparison |
+| --- | --- |
+| ![A line chart of the overall score, above a list of the checks that changed it](docs/images/history.png) | ![Two repositories side by side, with where each does better](docs/images/compare.png) |
+
+These are screenshots of the real interface. The `acme` repositories in them are invented test data.
 
 ## Features
 
@@ -21,7 +25,9 @@ These are screenshots of the real interface. The repository in them, `acme/workb
 - **Documentation report:** what is missing, why it matters and how to add it.
 - **Contributor analytics:** who writes the code, commits per week, active contributors per month, and pull request and issue activity.
 - **Maintenance report:** long-standing and unanswered issues, time to close, releases and review activity.
-- **Recommendations:** ordered by how much each could add to the score. Copy them as a Markdown task list.
+- **Score planner:** tick the recommendations you intend to follow and see what they would do to the score, worked out with the real rules. Copy the plan as a Markdown task list.
+- **History with reasons:** not only how the score moved, but which checks moved it.
+- **Comparison:** two repositories side by side, with the evidence for every difference.
 - **Careful with limits:** saves reports, shares simultaneous requests and explains when GitHub's rate limit resets.
 - **Accessible:** keyboard friendly, light and dark themes, and a table behind every chart.
 
@@ -69,7 +75,7 @@ Use a [fine-grained token](https://github.com/settings/personal-access-tokens/ne
 
 ## Usage
 
-Paste a repository address such as `https://github.com/owner/repository`, or type `owner/repository`. Reports have stable addresses (`/r/owner/repository`) that you can share.
+Paste a repository address such as `https://github.com/owner/repository`, or type `owner/repository`. Reports have stable addresses (`/r/owner/repository`) that you can share, and so do comparisons (`/compare/owner/repository/owner/repository`).
 
 Or use the [API](docs/API.md):
 
@@ -115,7 +121,8 @@ cd frontend && npm run lint && npm test && npm run build
 - Approvals without line comments do not count as review activity, because reading them takes a request per pull request.
 - GitHub calculates some statistics on demand. The first report on a repository may lack them for a few minutes.
 - All visitors share one GitHub rate limit. The bundled nginx limits each visitor, but there are no accounts or quotas.
-- There are no database migrations yet. Saved reports are only a cache, so the table can be dropped if its structure changes.
+- There are no database migrations yet. Saved reports are only a cache, but the score history cannot be recreated if its table is dropped.
+- History starts with the first analysis on your server, and only grows when someone asks for a report. It starts again when the scoring rules change.
 
 ## Contributing
 

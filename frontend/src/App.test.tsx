@@ -184,6 +184,86 @@ describe("report sections", () => {
   });
 });
 
+describe("history", () => {
+  it("says which checks changed the score", async () => {
+    openReport("/history");
+    await screen.findByText("What changed");
+    screen.getByText("up 7");
+    screen.getByText("0 to 20 of 20 points");
+    await screen.findByText("Overall score");
+  });
+
+  it("explains a first record", async () => {
+    openReport("/history", { history: response.history.slice(0, 1) });
+    await screen.findByText(/This is the first record/);
+  });
+
+  it("explains an empty history", async () => {
+    openReport("/history", { history: [] });
+    await screen.findByText(/There is no history yet/);
+  });
+});
+
+describe("planning", () => {
+  it("projects the score and copies only the plan", async () => {
+    const writeText = vi.fn(async (_text: string) => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    openReport("/recommendations");
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: /Publish a security policy/ }),
+    );
+    screen.getByText("62 to 100");
+    fireEvent.click(screen.getByRole("button", { name: "Copy plan as Markdown" }));
+    await screen.findByText("Copied");
+    expect(writeText.mock.calls[0]?.[0]).not.toContain(".gitignore");
+    fireEvent.click(screen.getByRole("button", { name: "Clear plan" }));
+    screen.getByText(/Tick the fixes/);
+  });
+});
+
+describe("comparing", () => {
+  function enter(first: string, second: string) {
+    fireEvent.change(screen.getByLabelText("First repository"), {
+      target: { value: first },
+    });
+    fireEvent.change(screen.getByLabelText("Second repository"), {
+      target: { value: second },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+  }
+
+  it("loads both repositories", async () => {
+    const fetch = stubFetch(async () => reply(response));
+    open("/compare/acme/widget");
+    expect(fetch.mock.calls.length).toBe(0);
+    enter("acme/widget", "https://github.com/acme/gadget");
+    await screen.findByText("Scores side by side");
+    expect(window.location.pathname).toBe("/compare/acme/widget/acme/gadget");
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/v1/repositories/acme/widget/analysis",
+      "/api/v1/repositories/acme/gadget/analysis",
+    ]);
+  });
+
+  it("refuses a repository compared with itself", () => {
+    open("/compare");
+    enter("acme/widget", "Acme/Widget");
+    expect(screen.getByRole("alert").textContent).toContain("two different");
+  });
+
+  it("names the repository that could not be loaded", async () => {
+    const error = { code: "repository_not_found", message: "It may be private." };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.includes("gone") ? reply({ error }, 404) : reply(response),
+      ),
+    );
+    open("/compare/acme/widget/acme/gone");
+    expect((await screen.findByRole("alert")).textContent).toContain("acme/gone:");
+  });
+});
+
 describe("other pages", () => {
   it("shows the scoring rules from the server", async () => {
     stubFetch(async () =>
@@ -206,7 +286,7 @@ describe("other pages", () => {
     screen.getByText("A file exists.");
   });
 
-  for (const path of ["/nowhere", "/r/acme", "/r/acme/widget/nowhere"]) {
+  for (const path of ["/nowhere", "/r/acme", "/r/acme/widget/nowhere", "/compare/acme"]) {
     it(`has a page for the unknown address ${path}`, () => {
       open(path);
       screen.getByText("Page not found");

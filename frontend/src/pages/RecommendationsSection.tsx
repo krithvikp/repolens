@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AnalysisReport, Priority, Recommendation } from "../api/types";
+import { projectedScore } from "../lib/planner";
 import { toMarkdown } from "../lib/markdown";
 
 const PRIORITIES: Priority[] = ["high", "medium", "low"];
@@ -11,7 +12,15 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 
 export function RecommendationsSection({ report }: { report: AnalysisReport }) {
   const [filter, setFilter] = useState<Priority | null>(null);
+  const [planned, setPlanned] = useState<ReadonlySet<string>>(new Set());
   const all = report.recommendations;
+
+  function toggle(id: string) {
+    const next = new Set(planned);
+    if (!next.delete(id)) next.add(id);
+    setPlanned(next);
+  }
+
   const shown = filter ? all.filter((item) => item.priority === filter) : all;
   const indicatorLabel = (id: string) =>
     report.indicators.find((indicator) => indicator.id === id)?.label ?? id;
@@ -37,6 +46,14 @@ export function RecommendationsSection({ report }: { report: AnalysisReport }) {
         Ordered by how much each could add to the overall score. You know the project
         best, so skip what does not fit.
       </p>
+      {report.overall.score !== null && (
+        <Plan
+          now={report.overall.score}
+          projected={projectedScore(report, planned)}
+          count={planned.size}
+          onClear={() => setPlanned(new Set())}
+        />
+      )}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <div
           role="group"
@@ -57,19 +74,67 @@ export function RecommendationsSection({ report }: { report: AnalysisReport }) {
           ))}
         </div>
         <CopyButton
-          text={toMarkdown(`${report.repository.owner}/${report.repository.name}`, shown)}
+          label={planned.size > 0 ? "Copy plan as Markdown" : "Copy as Markdown"}
+          text={toMarkdown(
+            `${report.repository.owner}/${report.repository.name}`,
+            planned.size > 0 ? all.filter((item) => planned.has(item.id)) : shown,
+          )}
         />
       </div>
       <ul className="mt-6 border-t border-line">
         {shown.map((item) => (
-          <Item key={item.id} item={item} indicator={indicatorLabel(item.indicator)} />
+          <Item
+            key={item.id}
+            item={item}
+            indicator={indicatorLabel(item.indicator)}
+            planned={planned.has(item.id)}
+            onPlan={() => toggle(item.id)}
+          />
         ))}
       </ul>
     </div>
   );
 }
 
-function CopyButton({ text }: { text: string }) {
+interface PlanProps {
+  now: number;
+  projected: number | null;
+  count: number;
+  onClear: () => void;
+}
+
+/** Shows what the chosen fixes would do to the score, using the real scoring rules. */
+function Plan({ now, projected, count, onClear }: PlanProps) {
+  return (
+    <section
+      aria-label="Plan"
+      className="sticky top-0 z-10 mt-5 flex min-h-16 flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-md border border-line bg-panel px-5 py-3"
+    >
+      <p role="status">
+        {count === 0 ? (
+          "Tick the fixes you plan to make, and see what they would do to the score."
+        ) : (
+          <>
+            <span className="text-xl font-semibold tabular-nums">
+              {now} to {projected}
+            </span>{" "}
+            <span className="text-muted">
+              overall, if {count === 1 ? "this fix is" : `these ${count} fixes are`} fully
+              met
+            </span>
+          </>
+        )}
+      </p>
+      {count > 0 && (
+        <button type="button" onClick={onClear} className="link text-sm">
+          Clear plan
+        </button>
+      )}
+    </section>
+  );
+}
+
+function CopyButton({ label, text }: { label: string; text: string }) {
   // Remembers what was copied, so the label resets when the filter changes.
   const [result, setResult] = useState<{ text: string; ok: boolean }>();
   const current = result?.text === text ? result : undefined;
@@ -96,18 +161,35 @@ function CopyButton({ text }: { text: string }) {
         onClick={() => void copy()}
         className="h-9 rounded border border-line-strong px-3 font-medium hover:bg-panel"
       >
-        Copy as Markdown
+        {label}
       </button>
     </div>
   );
 }
 
-function Item({ item, indicator }: { item: Recommendation; indicator: string }) {
+interface ItemProps {
+  item: Recommendation;
+  indicator: string;
+  planned: boolean;
+  onPlan: () => void;
+}
+
+function Item({ item, indicator, planned, onPlan }: ItemProps) {
   return (
     <li className="grid gap-x-10 gap-y-3 border-b border-line py-6 md:grid-cols-[11rem_1fr]">
       <div className="text-sm">
         <p className="font-medium">{PRIORITY_LABEL[item.priority]} priority</p>
         <p className="text-muted">{indicator}</p>
+        <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 py-1">
+          <input
+            type="checkbox"
+            checked={planned}
+            onChange={onPlan}
+            className="size-4 accent-accent"
+          />
+          Add to plan
+          <span className="sr-only">: {item.title}</span>
+        </label>
       </div>
       <div className="max-w-prose">
         <h2 className="text-xl">{item.title}</h2>

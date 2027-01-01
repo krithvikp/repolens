@@ -174,4 +174,26 @@ export const report: AnalysisReport = {
   rate_limit: null,
 };
 
-export const response: AnalysisResponse = { report, cached: false, stale_reason: null };
+export const response: AnalysisResponse = {
+  report,
+  history: [
+    { generated_at: "2026-05-01T12:00:00Z", score: 55, changes: [] },
+    {
+      generated_at: "2026-06-15T12:00:00Z",
+      score: 62,
+      changes: [
+        {
+          id: "readme",
+          label: "README",
+          indicator: "Documentation",
+          before: 0,
+          after: 20,
+          max_points: 20,
+          detail: "Found README.md.",
+        },
+      ],
+    },
+  ],
+  cached: false,
+  stale_reason: null,
+};

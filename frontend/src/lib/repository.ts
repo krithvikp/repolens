@@ -30,6 +30,10 @@ export function parseRepository(input: string): RepositoryName | null {
   return { owner, name };
 }
 
+export function comparisonPath(...repositories: RepositoryName[]): string {
+  return ["/compare", ...repositories.map((r) => `${r.owner}/${r.name}`)].join("/");
+}
+
 export function repositoryPath({ owner, name }: RepositoryName, section = ""): string {
   return `/r/${owner}/${name}${section && `/${section}`}`;
 }

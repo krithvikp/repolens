@@ -21,6 +21,7 @@ Both return the same:
 | Field | Meaning |
 | --- | --- |
 | `report` | The report described below |
+| `history` | Recorded scores, oldest first. Each has `generated_at`, `score` and `changes`: the checks whose points changed, with `before`, `after` and `detail`. |
 | `cached` | `true` if it was saved earlier |
 | `stale_reason` | Set if new data could not be loaded and an old report is returned |
 

@@ -8,6 +8,10 @@ export const formatNumber = (value: number) => value.toLocaleString(LOCALE);
 export const formatPercent = (share: number) =>
   share > 0 && share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`;
 
+/** Points to at most one decimal place. */
+export const formatPoints = (value: number | null) =>
+  value === null ? "none" : String(Math.round(value * 10) / 10);
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(LOCALE, {
     day: "numeric",
