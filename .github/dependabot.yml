@@ -9,6 +9,15 @@ updates:
     groups:
       minor:
         update-types: [minor, patch]
+      # These only work in matching versions, so they are upgraded together.
+      vite:
+        patterns: [vite, "@vitejs/*", vitest]
+      eslint:
+        patterns: [eslint, "@eslint/*", "eslint-plugin-*", typescript-eslint]
+    ignore:
+      # typescript-eslint does not support TypeScript 6.1 or newer yet.
+      - dependency-name: typescript
+        versions: [">=6.1"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
