@@ -1,5 +1,5 @@
 import type { AnalysisReport, ContributorAnalytics } from "../api/types";
-import { ActivityChart, TrendChart } from "../components/Charts";
+import { ActivityChart, TrendChart } from "../components/LazyCharts";
 import { Limitations, Unavailable } from "../components/Feedback";
 import { formatNumber, formatPercent } from "../lib/format";
 

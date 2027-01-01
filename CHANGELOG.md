@@ -12,6 +12,17 @@ This project follows [semantic versioning](https://semver.org). The format is ba
 - Saved reports in SQLite or PostgreSQL.
 - Web interface in light and dark themes.
 - Docker Compose setup and CI workflow.
+- Score history that shows which checks changed.
+- Comparison of two repositories.
+- Planner that projects the score from the fixes you choose.
+
+### Changed
+
+- Time before a repository existed no longer lowers its score.
+- .NET and Xcode tests, and manifests in monorepos, are recognised.
+- Code style is unknown, not missing, if its settings may be in a manifest.
+- A general documentation heading earns half the points for API documentation, and "Built using" none for usage.
+- Charts are downloaded only when needed.
 
 ### Fixed
 

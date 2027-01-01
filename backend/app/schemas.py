@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 # Raise this when the report's shape or scoring changes, so old cached reports are ignored.
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 
 CheckStatus = Literal["pass", "partial", "fail", "unknown", "not_applicable"]
 Priority = Literal["high", "medium", "low"]
@@ -194,8 +194,40 @@ class AnalysisReport(Schema):
     rate_limit: RateLimitStatus | None
 
 
+class RecordedCheck(Check):
+    indicator: str
+
+
+class ScoreRecord(Schema):
+    """What is kept of a report after a newer one replaces it. Not part of the API."""
+
+    generated_at: datetime
+    score: int | None
+    checks: list[RecordedCheck]
+
+
+class CheckChange(Schema):
+    id: str
+    label: str
+    indicator: str = Field(description="The indicator's label.")
+    before: float | None = Field(description="Points before. Null when it was not scored.")
+    after: float | None = Field(description="Points after. Null when it was not scored.")
+    max_points: float
+    detail: str = Field(description="What was observed after the change.")
+
+
+class HistoryPoint(Schema):
+    generated_at: datetime
+    score: int | None
+    changes: list[CheckChange] = Field(description="Checks whose points changed since the last.")
+
+
 class AnalysisResponse(Schema):
     report: AnalysisReport
+    history: list[HistoryPoint] = Field(
+        description="Earlier scores under the current rules, oldest first. Reports with "
+        "temporary gaps are left out."
+    )
     cached: bool
     stale_reason: str | None = Field(
         default=None,

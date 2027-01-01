@@ -84,6 +84,11 @@ export function LandingPage() {
         </p>
         <div className="mt-8 max-w-xl">
           <SearchForm large />
+          <p className="mt-4">
+            <Link href="/compare" className="link">
+              Or compare two repositories
+            </Link>
+          </p>
         </div>
       </div>
 

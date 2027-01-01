@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from weakref import WeakValueDictionary
 
 from app.analysis.engine import build_report
+from app.analysis.history import record_of, timeline
 from app.config import Settings
 from app.db.store import ReportStore
 from app.errors import GitHubRateLimited, GitHubUnavailable, RepositoryBlocked, RepositoryNotFound
@@ -49,7 +50,7 @@ class AnalysisService:
         async with lock:
             saved = await asyncio.to_thread(self._store.load, ref.key)
             if saved is not None and self._is_usable(saved, refresh=refresh):
-                return AnalysisResponse(report=saved, cached=True)
+                return await self._respond(ref, saved, cached=True)
             return await self._analyse_now(ref, saved)
 
     def _is_usable(self, report: AnalysisReport, *, refresh: bool) -> bool:
@@ -69,14 +70,30 @@ class AnalysisService:
         try:
             collected = await self._collector.collect(ref, now=now)
         except (RepositoryNotFound, RepositoryBlocked):
-            # It may have become private, so stop showing what was saved.
-            if saved is not None:
-                await asyncio.to_thread(self._store.delete, ref.key)
+            # It may have become private, so forget what was saved.
+            await asyncio.to_thread(self._store.delete, ref.key)
             raise
         except (GitHubRateLimited, GitHubUnavailable) as error:
             if saved is None:
                 raise
-            return AnalysisResponse(report=saved, cached=True, stale_reason=error.message)
+            return await self._respond(ref, saved, cached=True, stale_reason=error.message)
         report = build_report(collected.snapshot, now=now, rate_limit=collected.rate_limit)
         await asyncio.to_thread(self._store.save, ref.key, report)
-        return AnalysisResponse(report=report, cached=False)
+        if (record := record_of(report)) is not None:
+            await asyncio.to_thread(self._store.record, ref.key, record)
+        return await self._respond(ref, report, cached=False)
+
+    async def _respond(
+        self,
+        ref: RepositoryRef,
+        report: AnalysisReport,
+        *,
+        cached: bool,
+        stale_reason: str | None = None,
+    ) -> AnalysisResponse:
+        # The history travels with a report, so it is never shown for a repository that
+        # has since become private.
+        records = await asyncio.to_thread(self._store.history, ref.key)
+        return AnalysisResponse(
+            report=report, history=timeline(records), cached=cached, stale_reason=stale_reason
+        )

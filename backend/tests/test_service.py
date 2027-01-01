@@ -9,7 +9,7 @@ from app.config import Settings
 from app.errors import GitHubRateLimited, RepositoryNotFound
 from app.services.analysis import AnalysisService
 from tests.conftest import REF, collector_for
-from tests.fake_github import BASE, NOW, FakeGitHub, MemoryStore
+from tests.fake_github import BASE, HEALTHY_TREE, NOW, FakeGitHub, MemoryStore
 
 
 class Harness:
@@ -78,6 +78,32 @@ def test_report_is_deleted_when_a_repository_becomes_private(harness) -> None:
     with pytest.raises(RepositoryNotFound):
         harness.run(after=1000)
     assert harness.store.reports == {}
+    assert harness.store.scores == {}
+
+
+def test_history_is_forgotten_even_when_the_report_has_expired(harness) -> None:
+    harness.run()
+    harness.store.reports.clear()
+    harness.github.fail(BASE, 404)
+    with pytest.raises(RepositoryNotFound):
+        harness.run()
+    assert harness.store.scores == {}
+
+
+def test_history_says_which_checks_changed_the_score(harness) -> None:
+    assert [p.changes for p in harness.run().history] == [[]]
+    harness.github.set_tree([p for p in HEALTHY_TREE if p != "SECURITY.md"])
+    history = harness.run(after=1000).history
+    assert history[1].score < history[0].score
+    change = history[1].changes[0]
+    assert (change.id, change.before, change.after) == ("security", 8, 0)
+    assert change.detail == "No SECURITY file was found in this repository."
+    assert harness.run().history == history, "cached reports have it too"
+
+
+def test_reports_with_temporary_gaps_stay_out_of_the_history(harness) -> None:
+    harness.github.fail(f"{BASE}/stats/participation", 202)
+    assert harness.run().history == []
 
 
 def test_simultaneous_requests_share_one_analysis(harness) -> None:

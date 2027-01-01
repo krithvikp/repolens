@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { Link, usePath } from "../lib/router";
 import { SearchForm } from "./SearchForm";
 
+const NAVIGATION = [
+  { href: "/compare", label: "Compare" },
+  { href: "/about", label: "How scoring works" },
+];
+
 export function Layout({ children }: { children: ReactNode }) {
   const path = usePath();
   return (
@@ -18,16 +23,19 @@ export function Layout({ children }: { children: ReactNode }) {
             <img src="/favicon.svg" alt="" width="24" height="24" />
             RepoLens
           </Link>
-          <nav aria-label="Main">
-            <Link
-              href="/about"
-              aria-current={path === "/about" ? "page" : undefined}
-              className="py-2 text-muted hover:text-ink aria-[current]:font-medium aria-[current]:text-ink"
-            >
-              How scoring works
-            </Link>
+          <nav aria-label="Main" className="flex gap-x-5">
+            {NAVIGATION.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={path === href ? "page" : undefined}
+                className="py-2 text-muted hover:text-ink aria-[current]:font-medium aria-[current]:text-ink"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
-          {path !== "/" && (
+          {path !== "/" && !path.startsWith("/compare") && (
             <div className="w-full sm:ml-auto sm:w-80">
               <SearchForm />
             </div>

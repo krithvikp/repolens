@@ -16,6 +16,7 @@ from app.schemas import Indicator, MaintenanceReport, ReviewActivity
 PULL_GRACE = timedelta(days=14)
 WEEKS_PER_PERIOD = 4
 PERIODS = 13
+MINIMUM_PERIODS = 3
 
 
 def last_commit_at(snapshot: RepositorySnapshot) -> datetime | None:
@@ -28,14 +29,21 @@ def latest_release(snapshot: RepositorySnapshot) -> Release | None:
     return max(page.items, key=lambda r: r.published_at, default=None) if page else None
 
 
-def active_periods(weekly: tuple[int, ...]) -> tuple[int, int]:
-    """Count 4-week periods with a commit, working back from the latest week."""
+def active_periods(weekly: tuple[int, ...], age: timedelta) -> tuple[int, int]:
+    """Count 4-week periods with a commit, working back from the latest week.
+
+    Periods before the repository existed are left out, unless they have commits:
+    an imported repository or a fork brings its earlier history along.
+    """
     recent = weekly[-PERIODS * WEEKS_PER_PERIOD :]
     periods = [
         sum(recent[max(0, end - WEEKS_PER_PERIOD) : end])
         for end in range(len(recent), 0, -WEEKS_PER_PERIOD)
     ]
-    return sum(total > 0 for total in periods), len(periods)
+    existed = age // timedelta(weeks=WEEKS_PER_PERIOD)
+    oldest_active = max((n for n, total in enumerate(periods, start=1) if total), default=0)
+    counted = periods[: max(existed, oldest_active)]
+    return sum(total > 0 for total in counted), len(counted)
 
 
 def _recency(days: int, steps: tuple[tuple[int, float], ...]) -> float:
@@ -60,12 +68,19 @@ def analyse_maintenance(snapshot: RepositorySnapshot, now: datetime) -> Indicato
 
     weekly = snapshot.weekly_commits
     if weekly.value:
-        active, periods = active_periods(weekly.value)
-        builder.graded(
-            "commit_rhythm",
-            active / periods,
-            f"{active} of the last {periods} four-week periods contain a commit.",
-        )
+        active, periods = active_periods(weekly.value, now - snapshot.repository.created_at)
+        if periods < MINIMUM_PERIODS:
+            builder.unknown(
+                "commit_rhythm",
+                f"The repository is too new to judge. At least {MINIMUM_PERIODS * WEEKS_PER_PERIOD}"
+                " weeks are needed.",
+            )
+        else:
+            builder.graded(
+                "commit_rhythm",
+                active / periods,
+                f"{active} of the last {periods} four-week periods contain a commit.",
+            )
     elif weekly.value is not None:
         builder.unknown("commit_rhythm", "GitHub has no commit statistics for this repository.")
     else:

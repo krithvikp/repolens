@@ -52,10 +52,11 @@ def analyse_organisation(snapshot: RepositorySnapshot) -> Indicator:
         ("ci", patterns.CI, "No CI configuration was found."),
         ("tests", patterns.TESTS, "No test files were found."),
         ("manifest", patterns.MANIFEST, "No recognised package or build manifest was found."),
-        ("code_style", patterns.CODE_STYLE, "No formatter, linter or editor settings were found."),
         ("gitignore", patterns.GITIGNORE, "No .gitignore file was found."),
     ):
         check_file(builder, check_id, finder.find(pattern), missing=missing)
+
+    _check_code_style(builder, finder)
 
     changelog = finder.find(patterns.CHANGELOG)
     releases = snapshot.releases
@@ -81,3 +82,21 @@ def analyse_organisation(snapshot: RepositorySnapshot) -> Indicator:
         f"{plural(topics, 'topic') if topics else 'no topics'}.",
     )
     return builder.build()
+
+
+def _check_code_style(builder: IndicatorBuilder, finder: FileFinder) -> None:
+    style = finder.find(patterns.CODE_STYLE)
+    shared = finder.find(patterns.MAY_HOLD_CODE_STYLE)
+    if style.path is None and shared.path is not None:
+        builder.unknown(
+            "code_style",
+            f"No separate settings file was found. {shared.path} may contain the settings, but "
+            "RepoLens does not read it.",
+        )
+    else:
+        check_file(
+            builder,
+            "code_style",
+            style,
+            missing="No formatter, linter or editor settings were found.",
+        )

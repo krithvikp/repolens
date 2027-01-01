@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { AnalysisReport } from "../api/types";
 import { report } from "../test/report";
 import { formatAgo, formatPercent, formatPeriod } from "./format";
+import { compareReports } from "./compare";
+import { projectedScore, roundHalfToEven } from "./planner";
 import { toMarkdown } from "./markdown";
 import { parseRepository, repositoryPath } from "./repository";
 
@@ -68,5 +71,52 @@ describe("formatting", () => {
     expect(text).toContain("## Suggested improvements for acme/widget");
     expect(text).toContain("- [ ] **Publish a security policy** (high priority)");
     expect(text).toContain("  - Add SECURITY.md.");
+  });
+});
+
+/** The same report with other points for some checks. */
+function withPoints(points: Record<string, number | null>): AnalysisReport {
+  return {
+    ...report,
+    indicators: report.indicators.map((indicator) => ({
+      ...indicator,
+      checks: indicator.checks.map((check) => ({
+        ...check,
+        points: points[check.id] ?? (check.id in points ? null : check.points),
+      })),
+    })),
+  };
+}
+
+describe("projectedScore", () => {
+  it("is the current score for an empty plan", () => {
+    expect(projectedScore(report, new Set())).toBe(62);
+  });
+  it("gives planned checks full points and leaves unknown ones out", () => {
+    expect(projectedScore(report, new Set(["security"]))).toBe(100);
+  });
+  it("does not invent a score", () => {
+    const unscored = { ...report, overall: { ...report.overall, score: null } };
+    expect(projectedScore(unscored, new Set(["security"]))).toBe(null);
+  });
+  it("rounds as the server does", () => {
+    expect([0.5, 1.5, 2.5, 2.4, 2.6].map(roundHalfToEven)).toEqual([0, 2, 2, 2, 3]);
+  });
+});
+
+describe("compareReports", () => {
+  it("lists differences by their effect, with who leads", () => {
+    const other = withPoints({ readme: 0, security: 8 });
+    const { differences } = compareReports(report, other);
+    expect(differences.map((d) => [d.id, Math.sign(d.lead)])).toEqual([
+      ["readme", 1],
+      ["security", -1],
+    ]);
+  });
+  it("never counts an unknown result as a lead", () => {
+    expect(compareReports(report, withPoints({ readme: null }))).toEqual({
+      differences: [],
+      notComparable: 1,
+    });
   });
 });

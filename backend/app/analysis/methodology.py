@@ -66,7 +66,8 @@ _RULES = (
                 "API documentation",
                 10,
                 "Full points for an API or reference heading, an API page, an OpenAPI file or a "
-                "documentation site configuration. Half for a docs directory alone.",
+                "documentation site configuration. Half for a docs directory or a general "
+                "documentation heading.",
             ),
             "contributing": CheckRule("Contribution guide", 15, "A CONTRIBUTING file exists."),
             "code_of_conduct": CheckRule("Code of conduct", 7, "A CODE_OF_CONDUCT file exists."),
@@ -93,7 +94,8 @@ _RULES = (
             "commit_rhythm": CheckRule(
                 "Commit rhythm",
                 25,
-                "Share of the last thirteen 4-week periods that contain a commit.",
+                "Share of the last thirteen 4-week periods that contain a commit. Periods before "
+                "the repository existed are left out. Needs at least 3.",
             ),
             "pull_resolution": CheckRule(
                 "Pull requests resolved",
@@ -143,7 +145,8 @@ _RULES = (
             ),
         },
         limitations=(
-            "The most recent 100 issues and pull requests are sampled, not the full history.",
+            "GitHub lists issues and pull requests together. The latest 100 are sampled, so a "
+            "project with many pull requests has fewer issues to judge from.",
             "A comment from anyone, including a bot, counts as an answer.",
             "Automatically closed issues count as resolved.",
             "Trackers outside GitHub are not visible.",
@@ -169,7 +172,8 @@ _RULES = (
             "sustained": CheckRule(
                 "Sustained participation",
                 30,
-                "Share of the last 12 full months with two or more active contributors.",
+                "Share of the last 12 full months with two or more active contributors. Months "
+                "before the repository existed are left out. Needs at least 3.",
             ),
         },
         limitations=(
@@ -210,7 +214,10 @@ _RULES = (
                 "Dependency manifest", 15, "A recognised package or build manifest exists."
             ),
             "code_style": CheckRule(
-                "Shared code style", 10, "A formatter, linter or editor configuration exists."
+                "Shared code style",
+                10,
+                "A formatter, linter or editor configuration file exists. Not scored if the "
+                "settings may be inside pyproject.toml, setup.cfg or package.json.",
             ),
             "gitignore": CheckRule("Ignore rules", 10, "A .gitignore file exists."),
             "change_history": CheckRule(

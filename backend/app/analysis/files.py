@@ -60,14 +60,20 @@ CI = (
 )
 TESTS = (
     r"(?:.*/)?(?:tests?|specs?|__tests__|testing|e2e)/.+"
+    # .NET projects such as MyApp.Tests, and Xcode targets such as MyAppTests.
+    r"|(?:.*/)?[^/]+\.(?:unit|integration|functional|acceptance|e2e)?tests?/.+"
+    r"|(?:.*/)?[^/]+tests/(?:.*/)?[^/]+tests\.swift"
     r"|(?:.*/)?(?:test_[^/]+|[^/]+_(?:test|spec)|[^/]+\.(?:test|spec))\.\w+"
 )
 MANIFEST = (
-    r"(?:[^/]+/)?(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|requirements[\w.-]*\.txt"
+    # At the top, one directory down, or in a member of a monorepo.
+    r"(?:[^/]+/|(?:packages|apps|services|libs|crates|modules|projects|src)/[^/]+/)?"
+    r"(?:package\.json|pyproject\.toml|setup\.(?:py|cfg)|requirements[\w.-]*\.txt"
     r"|pipfile|environment\.ya?ml|cargo\.toml|go\.mod|pom\.xml|build\.gradle(?:\.kts)?|gemfile"
-    r"|[^/]+\.gemspec|composer\.json|mix\.exs|pubspec\.ya?ml|package\.swift|[^/]+\.(?:csproj|sln)"
+    r"|[^/]+\.gemspec|composer\.json|mix\.exs|pubspec\.ya?ml|package\.swift"
     r"|cmakelists\.txt|meson\.build|makefile|configure\.ac|build\.zig|deno\.jsonc?|build\.sbt"
     r"|description|[^/]+\.cabal|module\.bazel|workspace|dune-project|project\.toml|[^/]+\.podspec)"
+    r"|(?:.*/)?[^/]+\.(?:csproj|fsproj|vbproj|slnx?)"
 )
 CODE_STYLE = (
     r"(?:[^/]+/)?(?:\.editorconfig|\.prettierrc(?:\.\w+)?|prettier\.config\.\w+|\.eslintrc(?:\.\w+)?"
@@ -77,6 +83,8 @@ CODE_STYLE = (
     r"|\.php-cs-fixer(?:\.dist)?\.php|phpcs\.xml(?:\.dist)?|\.swiftlint\.yml|\.scalafmt\.conf"
     r"|\.credo\.exs|\.formatter\.exs)"
 )
+# These can hold formatter and linter settings, but RepoLens only reads file names.
+MAY_HOLD_CODE_STYLE = r"pyproject\.toml|setup\.cfg|package\.json"
 GITIGNORE = r"\.gitignore"
 ISSUE_TEMPLATE = (
     r"(?:\.github/|docs/)?issue_template(?:\.\w+)?"

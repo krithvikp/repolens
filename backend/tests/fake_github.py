@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from app.schemas import AnalysisReport
+from app.schemas import AnalysisReport, ScoreRecord
 
 NOW = datetime(2026, 6, 15, 12, tzinfo=UTC)
 BASE = "/repos/acme/widget"
@@ -259,6 +259,7 @@ class MemoryStore:
 
     def __init__(self) -> None:
         self.reports: dict[str, AnalysisReport] = {}
+        self.scores: dict[str, list[ScoreRecord]] = {}
 
     def load(self, key: str) -> AnalysisReport | None:
         return self.reports.get(key)
@@ -266,8 +267,15 @@ class MemoryStore:
     def save(self, key: str, report: AnalysisReport) -> None:
         self.reports[key] = report
 
+    def record(self, key: str, record: ScoreRecord) -> None:
+        self.scores.setdefault(key, []).append(record)
+
+    def history(self, key: str) -> list[ScoreRecord]:
+        return self.scores.get(key, [])
+
     def delete(self, key: str) -> None:
         self.reports.pop(key, None)
+        self.scores.pop(key, None)
 
     def close(self) -> None:
         pass

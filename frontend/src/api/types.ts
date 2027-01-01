@@ -140,8 +140,21 @@ export interface AnalysisReport {
   rate_limit: { remaining: number; limit: number; reset_at: string } | null;
 }
 
+/** Points are null when a check was not scored. */
+export interface CheckChange {
+  id: string;
+  label: string;
+  indicator: string;
+  before: number | null;
+  after: number | null;
+  max_points: number;
+  detail: string;
+}
+
 export interface AnalysisResponse {
   report: AnalysisReport;
+  /** Oldest first. */
+  history: { generated_at: string; score: number | null; changes: CheckChange[] }[];
   cached: boolean;
   stale_reason: string | null;
 }
