@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from app.analysis import files as patterns
@@ -86,6 +88,22 @@ def test_recognises_heading_styles(text: str) -> None:
 def test_ignores_comments_in_code_and_the_title() -> None:
     assert ReadmeText("# W\n```sh\n# install it\n```\n").installation_heading is None
     assert ReadmeText("# My Example API\n\n## Licence\n").usage_heading is None
+
+
+def test_cleans_up_headings() -> None:
+    text = "## Usage ##\n\n## [Setup](docs/a_(b).md)\n\n<h2 align='center'><b>API</b></h2>\n"
+    assert ReadmeText(text).headings == ["Usage", "Setup", "API"]
+
+
+@pytest.mark.parametrize(
+    "unit", ["[", "<", "`", "~", "#", "# ", "# \t", "<h1>", "<h1 ", "[a](", "[a]((b)", "a ", "\n"]
+)
+def test_hostile_readme_is_read_quickly(unit: str) -> None:
+    """A pattern that rescans its input would take minutes here and block the server."""
+    readme = ReadmeText("# a" + unit * (200_000 // len(unit)) + "!")
+    started = time.perf_counter()
+    _ = readme.headings, readme.word_count, readme.has_code, readme.has_install_command
+    assert time.perf_counter() - started < 2
 
 
 def test_word_count_ignores_code_and_links() -> None:
