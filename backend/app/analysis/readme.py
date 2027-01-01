@@ -3,12 +3,14 @@
 import re
 from functools import cached_property
 
-_FENCE = re.compile(r"^(?P<fence>```+|~~~+)[^\n]*\n(?P<body>.*?)(?:^(?P=fence)|\Z)", re.M | re.S)
-_ATX = re.compile(r"^ {0,3}#{1,6}[ \t]+(?P<title>.+?)[ \t#]*$", re.M)
+# Anyone can write a README, so these patterns must take linear time on any input.
+# Possessive quantifiers (*+ and ++) and narrow character classes prevent rescanning.
+_FENCE = re.compile(r"^(?P<fence>```++|~~~++)[^\n]*\n(?P<body>.*?)(?:^(?P=fence)|\Z)", re.M | re.S)
+_ATX = re.compile(r"^ {0,3}#{1,6}[ \t]+(?P<title>.+)$", re.M)
 _UNDERLINED = re.compile(r"^(?P<title>\S[^\n]*)\n(?:={3,}|-{3,}|~{3,}|\^{3,})[ \t]*$", re.M)
 _ASCIIDOC = re.compile(r"^={1,6}[ \t]+(?P<title>\S.*)$", re.M)
-_HTML = re.compile(r"<h[1-6][^>]*>(?P<title>.*?)</h[1-6]>", re.I | re.S)
-_MARKUP = re.compile(r"<[^>]+>|!?\[([^\]]*)\]\([^)]*\)|[*_`]")
+_HTML = re.compile(r"<h[1-6][^<>]*>(?P<title>(?:(?!</?h[1-6]).)*+)</h[1-6]>", re.I | re.S)
+_MARKUP = re.compile(r"<[^<>]+>|!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*+\)|[*_`]")
 _CODE_DIRECTIVE = re.compile(
     r"^\.\. (?:code-block|code|sourcecode)::|^----$|::\s*\n\s*\n {2,}\S", re.M
 )
@@ -46,11 +48,17 @@ class ReadmeText:
     @cached_property
     def headings(self) -> list[str]:
         found = [
-            (match.start(), _MARKUP.sub(r"\1", match["title"]).strip())
-            for pattern in (_ATX, _UNDERLINED, _ASCIIDOC, _HTML)
+            # "## Title ##" is a valid heading, so drop the closing marks.
+            (match.start(), match["title"].rstrip(" \t#"))
+            for match in _ATX.finditer(self._prose)
+        ]
+        found += [
+            (match.start(), match["title"])
+            for pattern in (_UNDERLINED, _ASCIIDOC, _HTML)
             for match in pattern.finditer(self._prose)
         ]
-        return [title for _, title in sorted(found) if title]
+        titles = (_MARKUP.sub(r"\1", title).strip() for _, title in sorted(found))
+        return [title for title in titles if title]
 
     @cached_property
     def word_count(self) -> int:

@@ -22,4 +22,4 @@ Please do not open a public issue. On the repository's **Security** tab, choose 
 
 - Use a token with read-only access to public repositories and no other permissions.
 - Serve it over HTTPS, through a reverse proxy or your host.
-- Do not expose port 8000 directly. The request limit is in nginx. If another proxy sits in front of it, configure nginx's `real_ip` module, or all visitors will share one limit.
+- Do not expose port 8000 directly. The request limit is in nginx. If another proxy sits in front of it, set its address in `frontend/nginx.conf` as the comments there explain, or all visitors will share one limit.

@@ -17,6 +17,7 @@ const TITLES: Record<string, string> = {
   repository_not_found: "Repository not found",
   invalid_repository_url: "That address is not valid",
   github_rate_limited: "GitHub's request limit has been reached",
+  too_many_requests: "Too many requests",
   repository_blocked: "Repository unavailable",
   network: "No connection to the server",
 };

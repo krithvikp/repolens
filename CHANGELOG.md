@@ -12,3 +12,8 @@ This project follows [semantic versioning](https://semver.org). The format is ba
 - Saved reports in SQLite or PostgreSQL.
 - Web interface in light and dark themes.
 - Docker Compose setup and CI workflow.
+
+### Fixed
+
+- A specially written README could block the server for minutes.
+- Visitors who made too many requests were told that the server had a problem.

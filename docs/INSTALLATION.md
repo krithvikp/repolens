@@ -72,7 +72,7 @@ Any host that runs Docker Compose will do:
 
 1. Copy the repository to the server and create `.env` with a token.
 2. Run `docker compose up --build --detach`.
-3. Put an HTTPS proxy, such as Caddy or your host's load balancer, in front of port 8080.
+3. Put an HTTPS proxy, such as Caddy or your host's load balancer, in front of port 8080. Then uncomment the `set_real_ip_from` and `real_ip_header` lines in `frontend/nginx.conf`, fill in the proxy's address and rebuild. Otherwise all visitors share one request limit. Make sure visitors can only reach port 8080 through the proxy.
 4. Read the notes for operators in [SECURITY.md](../SECURITY.md).
 5. Check that `/api/v1/health` answers with `"github_authenticated": true`.
 

@@ -73,4 +73,4 @@ A check's `status` is `pass`, `partial`, `fail`, `unknown` or `not_applicable`. 
 | 502 | `github_authentication_failed` | The server's token was rejected |
 | 500 | `internal_error` | A fault in RepoLens. Details are in the server log. |
 
-Behind the bundled nginx, each address may make 30 requests a minute. Beyond that it answers 429 without this JSON body.
+Behind the bundled nginx, each address may make 30 requests a minute. Beyond that it answers 429 with the code `too_many_requests`.
