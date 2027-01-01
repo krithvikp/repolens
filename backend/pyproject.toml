@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repolens-backend"
+description = "Health analysis for public GitHub repositories"
+requires-python = ">=3.12"
+license = "MIT"
+dynamic = ["version"]
+dependencies = [
+    "fastapi>=0.115,<1",
+    "httpx>=0.28,<1",
+    "pydantic>=2.9,<3",
+    "sqlalchemy>=2.0.36,<3",
+    "uvicorn[standard]>=0.32,<1",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2,<4"]
+dev = ["mypy>=1.13", "pytest>=8.3", "ruff>=0.8"]
+
+[tool.setuptools.dynamic]
+version = { attr = "app.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-m 'not live'"
+markers = ["live: calls the real GitHub API (run with: pytest -m live)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "ASYNC"]
+ignore = ["RUF001", "RUF002", "RUF003"] # Typographic quotes are intended.
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+"app/api/errors.py" = ["S101"]
+"app/analysis/files.py" = ["E501"]
+"app/analysis/recommendations.py" = ["E501"]
+
+[tool.mypy]
+strict = true
+packages = ["app"]
+plugins = ["pydantic.mypy"]

@@ -1,0 +1,21 @@
+name: Scoring feedback
+description: A check, threshold or weight seems unfair
+labels: [scoring]
+body:
+  - type: input
+    id: check
+    attributes:
+      label: Which check?
+      placeholder: "Documentation: installation instructions"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A public repository where the result is wrong, and why
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What rule would be fairer?

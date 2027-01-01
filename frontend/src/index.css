@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Fira Sans";
+  src: url("/fonts/FiraSans-Regular.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("/fonts/FiraSans-Medium.woff") format("woff");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Sans";
+  src: url("/fonts/FiraSans-SemiBold.woff") format("woff");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* Every colour in the interface. Text pairs meet WCAG AA in both schemes. */
+:root {
+  --page: #ffffff;
+  --panel: #f3f6f8;
+  --line: #d5dde4;
+  --line-strong: #7d8b98;
+  --ink: #16212e;
+  --muted: #53606d;
+  --accent: #0a5f7a;
+  --accent-strong: #074a60;
+  --on-accent: #ffffff;
+  --good: #2e7d51;
+  --partial: #b87514;
+  --bad: #b8402f;
+  --series-1: #0780a8;
+  --series-2: #c46a1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #151b23;
+    --panel: #1d2630;
+    --line: #33404d;
+    --line-strong: #7f8f9f;
+    --ink: #e8edf2;
+    --muted: #a5b1bd;
+    --accent: #6cc4dc;
+    --accent-strong: #97d8ea;
+    --on-accent: #0d1a22;
+    --good: #55ad7d;
+    --partial: #d9a04a;
+    --bad: #e57f6e;
+    --series-1: #2f9db8;
+    --series-2: #cf7a35;
+  }
+}
+
+@theme inline {
+  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-on-accent: var(--on-accent);
+  --color-good: var(--good);
+  --color-partial: var(--partial);
+  --color-bad: var(--bad);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    /* Keeps the layout still when a page gains a scroll bar. */
+    scrollbar-gutter: stable;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Headings take focus after navigation so that screen readers announce the page. */
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    color: var(--accent-strong);
+    text-decoration-thickness: 2px;
+  }
+  /* A check that could not be assessed: visibly neither passed nor failed. */
+  .hatched {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--line-strong) 0 1px,
+      transparent 1px 5px
+    );
+  }
+  .progress {
+    animation: progress 1.6s ease-in-out infinite;
+  }
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress {
+      animation: none;
+      width: 100%;
+      opacity: 0.4;
+    }
+  }
+}

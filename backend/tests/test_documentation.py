@@ -1,0 +1,139 @@
+import pytest
+
+from app.analysis import files as patterns
+from app.analysis.files import RepositoryFiles
+from app.analysis.readme import ReadmeText
+from app.github.models import FileTree
+from tests.conftest import check, score
+from tests.fake_github import BASE
+
+
+def find(pattern: str, *paths: str) -> str | None:
+    return RepositoryFiles(FileTree(paths, truncated=False)).find(pattern)
+
+
+def test_complete_documentation_scores_full_marks(analyse) -> None:
+    report = analyse()
+    assert score(report, "documentation") == 100
+    assert all(item.suggestion is None for item in report.documentation)
+
+
+def test_missing_documentation_is_explained(github, analyse) -> None:
+    github.set_tree(["main.py"])
+    github.fail(f"{BASE}/readme", 404)
+    github.routes[BASE]["license"] = None
+    report = analyse()
+    assert score(report, "documentation") == 0
+    assert len(report.documentation) == 8
+    for item in report.documentation:
+        assert item.status == "fail"
+        assert item.suggestion
+        assert item.why_it_matters
+
+
+def test_thin_readme_gets_partial_credit(github, analyse) -> None:
+    text = "# Widget\n\n" + "word " * 175 + "\n\n```\npip install widget\n```\n"
+    github.routes[f"{BASE}/readme"] = github.readme(text)
+    report = analyse()
+    assert check(report, "readme_depth").status == "partial"
+    assert check(report, "installation").points == 7.5
+    assert check(report, "usage").points == 7.5
+    assert check(report, "api_docs").status == "fail"
+
+
+def test_truncated_file_list_is_unknown_not_missing(github, analyse) -> None:
+    github.set_tree(["README.md"], truncated=True)
+    report = analyse()
+    assert check(report, "contributing").status == "unknown"
+    assert check(report, "ci").status == "unknown"
+    assert "contributing" not in {r.id for r in report.recommendations}
+    assert any("too many files" in gap.reason for gap in report.data_gaps)
+
+
+def test_files_inherited_from_the_organisation_count(github, analyse) -> None:
+    github.set_tree(["README.md"])
+    files = github.routes[f"{BASE}/community/profile"]["files"]
+    files["contributing"] = {"html_url": "https://github.com/acme/.github"}
+    report = analyse()
+    assert check(report, "contributing").status == "pass"
+    assert "inherited" in check(report, "contributing").detail
+    assert check(report, "code_of_conduct").status == "fail"
+
+
+def test_unavailable_readme_is_unknown(github, analyse) -> None:
+    github.fail(f"{BASE}/readme", 500)
+    report = analyse()
+    assert check(report, "readme").status == "unknown"
+    assert check(report, "installation").status == "unknown"
+    assert score(report, "documentation") is None, "under half the points could be assessed"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Widget\n======\n\nInstallation\n------------\n",
+        "# W\n### Installing the CLI ###\n",
+        "= W\n\n== Getting Started\n",
+        "<h1>W</h1><h2 align='center'>⚙️ Setup</h2>",
+        "# W\n## [Install](#install)\n",
+        "## Installation\n",
+    ],
+)
+def test_recognises_heading_styles(text: str) -> None:
+    assert ReadmeText(text).installation_heading
+
+
+def test_ignores_comments_in_code_and_the_title() -> None:
+    assert ReadmeText("# W\n```sh\n# install it\n```\n").installation_heading is None
+    assert ReadmeText("# My Example API\n\n## Licence\n").usage_heading is None
+
+
+def test_word_count_ignores_code_and_links() -> None:
+    text = "One two [three](https://x.example/a-b) https://y.example\n```\nfour five\n```\n"
+    assert ReadmeText(text).word_count == 3
+
+
+@pytest.mark.parametrize(
+    ("pattern", "path"),
+    [
+        (patterns.LICENCE_FILE, "LICENSE"),
+        (patterns.LICENCE_FILE, "LICENSE-MIT"),
+        (patterns.LICENCE_FILE, "Licence.txt"),
+        (patterns.LICENCE_FILE, "COPYING"),
+        (patterns.TESTS, "src/a/__tests__/a.ts"),
+        (patterns.TESTS, "pkg/store_test.go"),
+        (patterns.TESTS, "src/App.test.tsx"),
+        (patterns.CI, ".github/workflows/test.yaml"),
+        (patterns.MANIFEST, "backend/pyproject.toml"),
+        (patterns.MANIFEST, "Cargo.toml"),
+        (patterns.ISSUE_TEMPLATE, ".github/ISSUE_TEMPLATE/bug.md"),
+        (patterns.ISSUE_TEMPLATE, "ISSUE_TEMPLATE.md"),
+        (patterns.PULL_TEMPLATE, ".github/pull_request_template.md"),
+        (patterns.CHANGELOG, "CHANGES.rst"),
+        (patterns.API_PAGE, "docs/reference/index.md"),
+        (patterns.API_PAGE, "spec/openapi.yaml"),
+        (patterns.INSTALL_PAGE, "docs/en/getting-started.md"),
+    ],
+)
+def test_recognises_conventional_files(pattern: str, path: str) -> None:
+    assert find(pattern, path) == path
+
+
+@pytest.mark.parametrize(
+    ("pattern", "path"),
+    [
+        (patterns.LICENCE_FILE, "vendor/LICENSE"),
+        (patterns.LICENCE_FILE, "licenses.py"),
+        (patterns.TESTS, "src/latest.py"),
+        (patterns.TESTS, "src/contest/main.py"),
+        (patterns.CI, ".github/workflows/README.md"),
+        (patterns.ISSUE_TEMPLATE, ".github/ISSUE_TEMPLATE/config.yml"),
+        (patterns.API_PAGE, "src/api/main.py"),
+    ],
+)
+def test_ignores_lookalikes(pattern: str, path: str) -> None:
+    assert find(pattern, path) is None
+
+
+def test_prefers_the_shallowest_match() -> None:
+    assert find(patterns.MANIFEST, "web/package.json", "package.json") == "package.json"
