@@ -90,6 +90,27 @@ def test_ignores_comments_in_code_and_the_title() -> None:
     assert ReadmeText("# My Example API\n\n## Licence\n").usage_heading is None
 
 
+def test_headings_must_be_about_usage_or_the_api() -> None:
+    text = ReadmeText("# W\n\n## Built using\n\n## Documentation\n")
+    assert (text.usage_heading, text.api_heading) == (None, None)
+    assert text.docs_heading == "Documentation"
+    assert ReadmeText("# W\n\n## Using the widget\n").usage_heading == "Using the widget"
+
+
+def test_general_documentation_heading_gets_half(github, analyse) -> None:
+    github.routes[f"{BASE}/readme"] = github.readme("# W\n\n## Documentation\n\nSee the wiki.\n")
+    assert check(analyse(), "api_docs").points == 5
+
+
+@pytest.mark.parametrize(
+    ("files", "status"),
+    [(["pyproject.toml"], "unknown"), (["ruff.toml", "pyproject.toml"], "pass"), ([], "fail")],
+)
+def test_code_style_may_be_out_of_sight(github, analyse, files, status) -> None:
+    github.set_tree(["README.md", *files])
+    assert check(analyse(), "code_style").status == status
+
+
 def test_cleans_up_headings() -> None:
     text = "## Usage ##\n\n## [Setup](docs/a_(b).md)\n\n<h2 align='center'><b>API</b></h2>\n"
     assert ReadmeText(text).headings == ["Usage", "Setup", "API"]
@@ -121,6 +142,11 @@ def test_word_count_ignores_code_and_links() -> None:
         (patterns.TESTS, "src/a/__tests__/a.ts"),
         (patterns.TESTS, "pkg/store_test.go"),
         (patterns.TESTS, "src/App.test.tsx"),
+        (patterns.TESTS, "src/MyApp.Tests/AppFacts.cs"),
+        (patterns.TESTS, "MyApp.UnitTests/A.cs"),
+        (patterns.TESTS, "MyAppTests/LoginTests.swift"),
+        (patterns.MANIFEST, "src/MyApp/MyApp.csproj"),
+        (patterns.MANIFEST, "packages/core/package.json"),
         (patterns.CI, ".github/workflows/test.yaml"),
         (patterns.MANIFEST, "backend/pyproject.toml"),
         (patterns.MANIFEST, "Cargo.toml"),
@@ -144,6 +170,8 @@ def test_recognises_conventional_files(pattern: str, path: str) -> None:
         (patterns.LICENCE_FILE, "licenses.py"),
         (patterns.TESTS, "src/latest.py"),
         (patterns.TESTS, "src/contest/main.py"),
+        (patterns.TESTS, "releases/app.latest/main.cs"),
+        (patterns.MANIFEST, "examples/demo/package.json"),
         (patterns.CI, ".github/workflows/README.md"),
         (patterns.ISSUE_TEMPLATE, ".github/ISSUE_TEMPLATE/config.yml"),
         (patterns.API_PAGE, "src/api/main.py"),

@@ -21,7 +21,7 @@ Whether a newcomer can install, use and contribute to the project. Counts for 20
 | README depth | 10 | Full points from 300 words, none at 50 words or fewer, in proportion between. |
 | Installation instructions | 15 | Full points for an installation heading in the README or an installation page. Half for an install command without a heading. |
 | Usage examples | 15 | Full points for a usage heading in the README or an examples directory. Half for a code block without a heading. |
-| API documentation | 10 | Full points for an API or reference heading, an API page, an OpenAPI file or a documentation site configuration. Half for a docs directory alone. |
+| API documentation | 10 | Full points for an API or reference heading, an API page, an OpenAPI file or a documentation site configuration. Half for a docs directory or a general documentation heading. |
 | Contribution guide | 15 | A CONTRIBUTING file exists. |
 | Code of conduct | 7 | A CODE_OF_CONDUCT file exists. |
 | Security policy | 8 | A SECURITY file exists. |
@@ -39,7 +39,7 @@ Whether changes are still being made, merged and released. Counts for 20% of the
 | Check | Points | Rule |
 | --- | ---: | --- |
 | Latest commit | 30 | Latest default-branch commit within 30 days: full. 90 days: three quarters. 180 days: half. 365 days: a quarter. Older: none. |
-| Commit rhythm | 25 | Share of the last thirteen 4-week periods that contain a commit. |
+| Commit rhythm | 25 | Share of the last thirteen 4-week periods that contain a commit. Periods before the repository existed are left out. Needs at least 3. |
 | Pull requests resolved | 25 | Share of sampled pull requests older than 14 days that were merged or closed. None at 30%, full at 90%. Needs at least 5. |
 | Latest release | 10 | Latest GitHub release within 180 days: full. 365 days: half. Older: none. Not scored without GitHub releases. |
 | Accepting changes | 10 | The owner has not archived the repository. |
@@ -62,7 +62,7 @@ Whether reported problems get answered and resolved. Counts for 15% of the overa
 
 Limitations:
 
-- The most recent 100 issues and pull requests are sampled, not the full history.
+- GitHub lists issues and pull requests together. The latest 100 are sampled, so a project with many pull requests has fewer issues to judge from.
 - A comment from anyone, including a bot, counts as an answer.
 - Automatically closed issues count as resolved.
 - Trackers outside GitHub are not visible.
@@ -75,7 +75,7 @@ How many people do the work, and how evenly it is shared. Counts for 15% of the 
 | --- | ---: | --- |
 | Recent commit authors | 35 | People with commits in the last 90 days. Five or more: full. Three: three quarters. Two: half. One: a quarter. |
 | Shared ownership | 35 | Share of commits by the most active contributor. Full at 50%, none at 95%. |
-| Sustained participation | 30 | Share of the last 12 full months with two or more active contributors. |
+| Sustained participation | 30 | Share of the last 12 full months with two or more active contributors. Months before the repository existed are left out. Needs at least 3. |
 
 Limitations:
 
@@ -108,7 +108,7 @@ Whether the repository has the structure that makes changes safe. Counts for 10%
 | Continuous integration | 25 | A CI configuration file exists. |
 | Automated tests | 25 | Test files or a test directory exist. |
 | Dependency manifest | 15 | A recognised package or build manifest exists. |
-| Shared code style | 10 | A formatter, linter or editor configuration exists. |
+| Shared code style | 10 | A formatter, linter or editor configuration file exists. Not scored if the settings may be inside pyproject.toml, setup.cfg or package.json. |
 | Ignore rules | 10 | A .gitignore file exists. |
 | Change history | 10 | A changelog file or a GitHub release exists. |
 | Description and topics | 5 | Half for a description, half for topics. |

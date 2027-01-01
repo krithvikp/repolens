@@ -6,7 +6,7 @@ import pytest
 
 from app.analysis.maintenance import active_periods
 from tests.conftest import check, score
-from tests.fake_github import BASE, NOW, commit, issue, pull, user, weeks
+from tests.fake_github import BASE, NOW, commit, issue, pull, stamp, user, weeks
 
 
 def more_pages(github, path: str) -> None:
@@ -81,9 +81,35 @@ def test_latest_commit_steps(github, analyse, days: int, points: float) -> None:
 
 
 def test_active_periods_count_back_from_the_latest_week() -> None:
-    assert active_periods((0,) * 51 + (1,)) == (1, 13)
-    assert active_periods((1,) * 52) == (13, 13)
-    assert active_periods((1, 0, 0, 0, 0)) == (1, 2)
+    old = timedelta(days=1000)
+    assert active_periods((0,) * 51 + (1,), old) == (1, 13)
+    assert active_periods((1,) * 52, old) == (13, 13)
+    assert active_periods((1, 0, 0, 0, 0), old) == (1, 2)
+
+
+def test_periods_before_the_repository_existed_are_left_out() -> None:
+    recent = (0,) * 36 + (1,) * 16
+    assert active_periods(recent, timedelta(weeks=16)) == (4, 4)
+    assert active_periods((1,) * 52, timedelta(days=1)) == (13, 13), "imported history counts"
+
+
+def test_new_repository_is_not_judged_on_time_before_it_existed(github, analyse) -> None:
+    github.routes[BASE]["created_at"] = stamp(10)
+    github.routes[f"{BASE}/stats/participation"] = {"all": [0] * 52}
+    github.routes[f"{BASE}/stats/contributors"] = [{"author": user("ana"), "weeks": weeks(False)}]
+    report = analyse()
+    assert check(report, "commit_rhythm").status == "unknown"
+    assert check(report, "sustained").status == "unknown"
+    advice = {r.id for r in report.recommendations}
+    assert not advice & {"commit_rhythm", "sustained"}
+
+
+def test_young_repository_is_judged_on_its_own_months(github, analyse) -> None:
+    github.routes[BASE]["created_at"] = stamp(135)  # 31 January 2026
+    github.routes[f"{BASE}/stats/contributors"] = [
+        {"author": user(name), "weeks": weeks(True)[-20:]} for name in ("ana", "ben")
+    ]
+    assert check(analyse(), "sustained").detail.startswith("4 of the last 4 full months")
 
 
 def test_open_pull_requests_lower_the_score(github, analyse) -> None:

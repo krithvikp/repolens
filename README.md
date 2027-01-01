@@ -109,7 +109,7 @@ cd frontend && npm run lint && npm test && npm run build
 ## Known limitations
 
 - Scores measure visible signs of good practice, not the quality of the code or its documentation. The thresholds are RepoLens's own judgement.
-- Issue and pull request results are based on the latest 100 of each, and open issues on the oldest 100.
+- Results are based on samples: the latest 100 pull requests, and the issues among the latest 100 and the oldest 100 open items. GitHub counts pull requests among those items.
 - README sections are recognised from English headings.
 - Documentation, trackers and releases outside GitHub are not seen.
 - Approvals without line comments do not count as review activity, because reading them takes a request per pull request.

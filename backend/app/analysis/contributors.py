@@ -31,6 +31,7 @@ from app.schemas import (
 AUTHOR_WINDOW = timedelta(days=90)
 SHOWN_CONTRIBUTORS = 8
 TREND_MONTHS = 12
+MINIMUM_MONTHS = 3
 
 
 def people(contributors: Sequence[Contributor]) -> list[Contributor]:
@@ -63,6 +64,18 @@ def active_by_month(entries: Sequence[ContributorWeeks], now: datetime) -> list[
                 if commits:
                     active[week.date().replace(day=1)].add(entry.login)
     return [TrendPoint(start=m, value=len(active[m])) for m in month_starts(now, TREND_MONTHS)]
+
+
+def months_in_existence(months: Sequence[TrendPoint], created: datetime) -> list[TrendPoint]:
+    """Drop months that ended, or were under way, when the repository was created.
+
+    Months with commits stay, as an imported repository has an earlier history.
+    """
+    born = created.astimezone(UTC).date()
+    first = next(
+        (n for n, month in enumerate(months) if month.value or month.start >= born), len(months)
+    )
+    return list(months[first:])
 
 
 def analyse_contributors(snapshot: RepositorySnapshot, now: datetime) -> Indicator:
@@ -103,13 +116,23 @@ def analyse_contributors(snapshot: RepositorySnapshot, now: datetime) -> Indicat
 
     weeks = snapshot.contributor_weeks
     if weeks.value:
-        months = active_by_month(weeks.value, now)
-        shared = sum(m.value >= 2 for m in months)
-        builder.graded(
-            "sustained",
-            shared / len(months),
-            f"{shared} of the last {len(months)} full months had two or more active contributors.",
+        months = months_in_existence(
+            active_by_month(weeks.value, now), snapshot.repository.created_at
         )
+        shared = sum(m.value >= 2 for m in months)
+        if len(months) < MINIMUM_MONTHS:
+            builder.unknown(
+                "sustained",
+                f"The repository is too new to judge. At least {MINIMUM_MONTHS} full months are "
+                "needed.",
+            )
+        else:
+            builder.graded(
+                "sustained",
+                shared / len(months),
+                f"{shared} of the last {len(months)} full months had two or more active "
+                "contributors.",
+            )
     else:
         builder.unknown(
             "sustained",

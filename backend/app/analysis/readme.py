@@ -21,10 +21,12 @@ _INSTALL_HEADING = re.compile(
     re.I,
 )
 _USAGE_HEADING = re.compile(
-    r"\b(?:usage|using|examples?|how to use|quick ?start|getting started|tutorial|demo|basics?)\b",
+    r"^\W*using\b|\b(?:usage|examples?|how to use|quick ?start|getting started|tutorial|demo"
+    r"|basics?)\b",
     re.I,
 )
-_API_HEADING = re.compile(r"\b(?:api|reference|endpoints|documentation|docs)\b", re.I)
+_API_HEADING = re.compile(r"\b(?:api|reference|endpoints)\b", re.I)
+_DOCS_HEADING = re.compile(r"\b(?:documentation|docs)\b", re.I)
 _LICENCE_MENTION = re.compile(r"\blicen[cs]ed?\b", re.I)
 _INSTALL_COMMAND = re.compile(
     r"\b(?:pip3? install|pipx install|uv (?:add|tool install|pip install)|poetry add"
@@ -77,6 +79,10 @@ class ReadmeText:
     @property
     def api_heading(self) -> str | None:
         return self._heading(_API_HEADING)
+
+    @property
+    def docs_heading(self) -> str | None:
+        return self._heading(_DOCS_HEADING)
 
     @property
     def has_install_command(self) -> bool:

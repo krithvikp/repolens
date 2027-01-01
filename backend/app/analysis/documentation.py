@@ -149,14 +149,18 @@ def _check_readme(
         readme_reason=None if text else snapshot.readme.why,
     )
     docs = finder.find(patterns.DOCS_DIR)
+    docs_heading = text.docs_heading if text else None
+    general_docs = None
+    if docs.path:
+        general_docs = f"There is a documentation directory ({docs.path})"
+    elif docs_heading:
+        general_docs = f"The README has a section called “{docs_heading}”"
     _check_section(
         builder,
         "api_docs",
         heading=text.api_heading if text else None,
         files=(finder.find(patterns.API_PAGE), finder.find(patterns.DOCS_SITE)),
-        fallback=f"There is a documentation directory ({docs.path}), but no clear API reference."
-        if docs.path
-        else None,
+        fallback=f"{general_docs}, but no clear API reference." if general_docs else None,
         missing="No API documentation was found.",
         readme_reason=None if text else snapshot.readme.why,
     )
