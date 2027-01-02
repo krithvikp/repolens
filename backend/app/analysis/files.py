@@ -42,7 +42,11 @@ LICENCE_FILE = r"(?:licen[cs]e|copying|unlicense)(?:[-_.][\w.-]+)?"
 CHANGELOG = rf"(?:docs/)?(?:change[-_]?log|changes|history|news|releases?){_DOC_SUFFIX}"
 
 INSTALL_PAGE = rf"(?:.*/)?(?:docs?|documentation|website)/(?:.*/)?(?:install\w*|getting[-_]started){_DOC_SUFFIX}|install{_DOC_SUFFIX}"
-EXAMPLES = r"(?:docs?/)?(?:examples?|samples?|demos?)/.+"
+_DOCUMENT = r"\.(?:md|markdown|mdx|rst|txt|adoc|asciidoc|org|html|ipynb)"
+EXAMPLES = (
+    r"(?:docs?/)?(?:examples?|samples?|demos?)/.+"
+    rf"|(?:docs?|documentation)/(?:.*/)?(?:guides?|tutorials?|quick[-_]?start)(?:/.+)?{_DOCUMENT}"
+)
 API_PAGE = (
     rf"(?:.*/)?(?:docs?|documentation)/(?:.*/)?(?:api|reference)(?:/.+|[\w-]*{_DOC_SUFFIX})"
     r"|(?:.*/)?(?:openapi|swagger)\.(?:json|ya?ml)"
@@ -51,7 +55,8 @@ DOCS_SITE = (
     r"mkdocs\.ya?ml|\.?readthedocs\.ya?ml|(?:docs?/)(?:source/)?conf\.py"
     r"|(?:docs/|website/)?docusaurus\.config\.[cm]?[jt]s|docs/\.vitepress/.+|typedoc\.json"
 )
-DOCS_DIR = r"(?:docs?|documentation)/.+"
+# Documents only: in Go projects, for one, "doc" is often a package of source code.
+DOCS_DIR = rf"(?:docs?|documentation)/.+{_DOCUMENT}"
 
 CI = (
     r"\.github/workflows/[^/]+\.ya?ml|\.gitlab-ci\.yml|\.travis\.yml|azure-pipelines\.ya?ml"
