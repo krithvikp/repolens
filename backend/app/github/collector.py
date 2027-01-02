@@ -37,6 +37,8 @@ PAGE_SIZE = 100
 # Requests made after the first one, including the occasional contributor count.
 REQUESTS_PER_ANALYSIS = 15
 PENDING_REASON = "GitHub is still calculating these statistics. Re-analyse in a few minutes."
+# Accounts that only automation uses, but that GitHub lists as ordinary users.
+AUTOMATION = frozenset({"bors", "claude", "copilot", "cursoragent", "k8s-ci-robot", "web-flow"})
 INSIDERS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
 
@@ -304,7 +306,10 @@ def _login(user: dict[str, Any] | None) -> str:
 
 
 def _is_bot(user: dict[str, Any] | None) -> bool:
-    return user is not None and (user.get("type") == "Bot" or user["login"].endswith("[bot]"))
+    if user is None:
+        return False
+    login = user["login"].lower()
+    return user.get("type") == "Bot" or login.endswith("[bot]") or login in AUTOMATION
 
 
 def _repository(data: dict[str, Any]) -> RepositoryInfo:

@@ -164,6 +164,14 @@ def test_distribution_leaves_out_bots(analyse) -> None:
     assert contributors.other_contributions == 0
 
 
+def test_automation_listed_as_a_user_is_left_out(github, analyse) -> None:
+    github.routes[f"{BASE}/contributors"].append({**user("claude"), "contributions": 90})
+    github.routes[f"{BASE}/commits"].append(commit("claude", 1))
+    contributors = analyse().contributors
+    assert [c.login for c in contributors.top_contributors] == ["ana", "ben", "cho"]
+    assert contributors.recent_authors == 5
+
+
 def test_long_tail_is_grouped(github, analyse) -> None:
     github.routes[f"{BASE}/contributors"] = [
         {**user(f"u{n}"), "contributions": 10} for n in range(12)

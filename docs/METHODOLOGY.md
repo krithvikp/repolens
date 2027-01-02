@@ -8,7 +8,7 @@
 - A check that could not be assessed is left out. It never counts as zero.
 - An indicator gets no score if less than half of its points could be assessed.
 - The overall score is the weighted mean of the scored indicators. It is not shown if they carry less than half of the total weight.
-- Accounts that GitHub marks as bots are left out of contributor and community measures.
+- Bots are left out of contributor and community measures: accounts that GitHub marks as bots, and a few well-known automation accounts, including AI coding agents.
 - Thresholds are RepoLens's own judgement about healthy projects, not an industry standard.
 
 ## Documentation
@@ -20,7 +20,7 @@ Whether a newcomer can install, use and contribute to the project. Counts for 20
 | README | 20 | A README exists. |
 | README depth | 10 | Full points from 300 words, none at 50 words or fewer, in proportion between. |
 | Installation instructions | 15 | Full points for an installation heading in the README or an installation page. Half for an install command without a heading. |
-| Usage examples | 15 | Full points for a usage heading in the README or an examples directory. Half for a code block without a heading. |
+| Usage examples | 15 | Full points for a usage heading in the README, a guide or tutorial in docs, or an examples directory. Half for a code block without a heading. |
 | API documentation | 10 | Full points for an API or reference heading, an API page, an OpenAPI file or a documentation site configuration. Half for a docs directory or a general documentation heading. |
 | Contribution guide | 15 | A CONTRIBUTING file exists. |
 | Code of conduct | 7 | A CODE_OF_CONDUCT file exists. |

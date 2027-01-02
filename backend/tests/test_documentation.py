@@ -154,6 +154,9 @@ def test_word_count_ignores_code_and_links() -> None:
         (patterns.ISSUE_TEMPLATE, "ISSUE_TEMPLATE.md"),
         (patterns.PULL_TEMPLATE, ".github/pull_request_template.md"),
         (patterns.CHANGELOG, "CHANGES.rst"),
+        (patterns.EXAMPLES, "docs/guide/index.md"),
+        (patterns.EXAMPLES, "docs/tutorial.rst"),
+        (patterns.DOCS_DIR, "doc/manual.adoc"),
         (patterns.API_PAGE, "docs/reference/index.md"),
         (patterns.API_PAGE, "spec/openapi.yaml"),
         (patterns.INSTALL_PAGE, "docs/en/getting-started.md"),
@@ -175,6 +178,8 @@ def test_recognises_conventional_files(pattern: str, path: str) -> None:
         (patterns.CI, ".github/workflows/README.md"),
         (patterns.ISSUE_TEMPLATE, ".github/ISSUE_TEMPLATE/config.yml"),
         (patterns.API_PAGE, "src/api/main.py"),
+        (patterns.DOCS_DIR, "doc/man_docs.go"),
+        (patterns.EXAMPLES, "docs/guide/theme.css"),
     ],
 )
 def test_ignores_lookalikes(pattern: str, path: str) -> None:

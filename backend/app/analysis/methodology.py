@@ -33,7 +33,8 @@ SCORING_RULES = (
     "An indicator gets no score if less than half of its points could be assessed.",
     "The overall score is the weighted mean of the scored indicators. It is not shown if "
     "they carry less than half of the total weight.",
-    "Accounts that GitHub marks as bots are left out of contributor and community measures.",
+    "Bots are left out of contributor and community measures: accounts that GitHub marks as bots, "
+    "and a few well-known automation accounts, including AI coding agents.",
     "Thresholds are RepoLens's own judgement about healthy projects, not an industry standard.",
 )
 
@@ -59,8 +60,8 @@ _RULES = (
             "usage": CheckRule(
                 "Usage examples",
                 15,
-                "Full points for a usage heading in the README or an examples directory. Half for "
-                "a code block without a heading.",
+                "Full points for a usage heading in the README, a guide or tutorial in docs, or an "
+                "examples directory. Half for a code block without a heading.",
             ),
             "api_docs": CheckRule(
                 "API documentation",

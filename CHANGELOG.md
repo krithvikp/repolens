@@ -26,5 +26,7 @@ This project follows [semantic versioning](https://semver.org). The format is ba
 
 ### Fixed
 
+- AI coding agents and other automation that GitHub lists as users no longer count as contributors.
+- A `doc` directory of source code no longer counts as documentation, and guides in `docs` count as usage examples.
 - A specially written README could block the server for minutes.
 - Visitors who made too many requests were told that the server had a problem.
