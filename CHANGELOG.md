@@ -6,7 +6,7 @@ This project follows [semantic versioning](https://semver.org). The format is ba
 
 ### Added
 
-- Analysis of public GitHub repositories with seven documented indicators.
+- Analysis of public GitHub repositories with eight documented indicators.
 - Documentation, contributor, maintenance and recommendation reports.
 - HTTP API with a published methodology.
 - Saved reports in SQLite or PostgreSQL.
@@ -26,6 +26,10 @@ This project follows [semantic versioning](https://semver.org). The format is ba
 
 ### Fixed
 
+- Busy repositories are judged on issues and pull requests that are old enough, instead of getting no score because their latest 100 are only days old.
+- Long-standing issues are counted exactly when there are more than 100 old open issues.
+- Top-level files such as LICENSE are found in repositories with too many files to list.
+- A security policy shared from the owner's `.github` repository counts.
 - AI coding agents and other automation that GitHub lists as users no longer count as contributors.
 - A `doc` directory of source code no longer counts as documentation, and guides in `docs` count as usage examples.
 - A specially written README could block the server for minutes.

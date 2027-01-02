@@ -38,8 +38,8 @@ def test_thin_readme_gets_partial_credit(github, analyse) -> None:
     github.routes[f"{BASE}/readme"] = github.readme(text)
     report = analyse()
     assert check(report, "readme_depth").status == "partial"
-    assert check(report, "installation").points == 7.5
-    assert check(report, "usage").points == 7.5
+    assert check(report, "installation").points == 9
+    assert check(report, "usage").points == 8.5
     assert check(report, "api_docs").status == "fail"
 
 
@@ -50,6 +50,14 @@ def test_truncated_file_list_is_unknown_not_missing(github, analyse) -> None:
     assert check(report, "ci").status == "unknown"
     assert "contributing" not in {r.id for r in report.recommendations}
     assert any("too many files" in gap.reason for gap in report.data_gaps)
+
+
+def test_top_level_files_are_found_in_a_truncated_list(github, analyse) -> None:
+    github.set_tree([".github/workflows/ci.yml", "a/b.py"], truncated=True)
+    github.top_level = ["LICENSE", "README.md", "pyproject.toml"]
+    report = analyse()
+    assert check(report, "manifest").status == "pass"
+    assert check(report, "gitignore").status == "unknown"
 
 
 def test_files_inherited_from_the_organisation_count(github, analyse) -> None:
@@ -99,7 +107,7 @@ def test_headings_must_be_about_usage_or_the_api() -> None:
 
 def test_general_documentation_heading_gets_half(github, analyse) -> None:
     github.routes[f"{BASE}/readme"] = github.readme("# W\n\n## Documentation\n\nSee the wiki.\n")
-    assert check(analyse(), "api_docs").points == 5
+    assert check(analyse(), "api_docs").points == 6.5
 
 
 @pytest.mark.parametrize(

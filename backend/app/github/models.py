@@ -5,6 +5,11 @@ from datetime import datetime, timedelta
 
 # How far back review comments are read.
 REVIEW_WINDOW = timedelta(days=90)
+# Ages at which an issue or pull request can fairly be judged.
+RESOLUTION_GRACE = timedelta(days=30)
+PULL_GRACE = timedelta(days=14)
+LONG_STANDING_AGE = timedelta(days=365)
+LONG_STANDING_QUIET = timedelta(days=180)
 
 
 @dataclass(frozen=True)
@@ -27,10 +32,14 @@ class Fetched[T]:
 
 @dataclass(frozen=True)
 class Page[T]:
-    """One page of results. ``capped`` means GitHub has more than we fetched."""
+    """One page of results. ``capped`` means GitHub has more than we fetched.
+
+    ``total`` is the exact number of matches, which only searches report.
+    """
 
     items: tuple[T, ...]
     capped: bool
+    total: int | None = None
 
 
 @dataclass(frozen=True)
@@ -174,3 +183,8 @@ class RepositorySnapshot:
     open_pull_count: Fetched[int]
     review_comments: Fetched[Page[ReviewComment]]
     releases: Fetched[Page[Release]]
+    # Only fetched when the resources above cannot answer the question. Otherwise None.
+    settled_issues: Fetched[Page[Issue]] | None = None
+    settled_pulls: Fetched[Page[PullRequest]] | None = None
+    long_standing_issues: Fetched[Page[Issue]] | None = None
+    shared_security_policy: Fetched[bool] | None = None

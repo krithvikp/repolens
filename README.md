@@ -1,6 +1,6 @@
 # RepoLens
 
-RepoLens examines a public GitHub repository and explains how healthy it is. It scores seven areas, shows the evidence behind every point, and lists what to improve first.
+RepoLens examines a public GitHub repository and explains how healthy it is. It scores eight areas, shows the evidence behind every point, and lists what to improve first.
 
 It uses fixed, [documented rules](docs/METHODOLOGY.md) and live data from the GitHub API. It makes no estimates: anything GitHub does not provide is shown as unknown and left out of the score.
 

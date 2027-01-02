@@ -13,18 +13,17 @@
 
 ## Documentation
 
-Whether a newcomer can install, use and contribute to the project. Counts for 20% of the overall score.
+Whether a newcomer can install, use and contribute to the project. Counts for 15% of the overall score.
 
 | Check | Points | Rule |
 | --- | ---: | --- |
 | README | 20 | A README exists. |
 | README depth | 10 | Full points from 300 words, none at 50 words or fewer, in proportion between. |
-| Installation instructions | 15 | Full points for an installation heading in the README or an installation page. Half for an install command without a heading. |
-| Usage examples | 15 | Full points for a usage heading in the README, a guide or tutorial in docs, or an examples directory. Half for a code block without a heading. |
-| API documentation | 10 | Full points for an API or reference heading, an API page, an OpenAPI file or a documentation site configuration. Half for a docs directory or a general documentation heading. |
+| Installation instructions | 18 | Full points for an installation heading in the README or an installation page. Half for an install command without a heading. |
+| Usage examples | 17 | Full points for a usage heading in the README, a guide or tutorial in docs, or an examples directory. Half for a code block without a heading. |
+| API documentation | 13 | Full points for an API or reference heading, an API page, an OpenAPI file or a documentation site configuration. Half for a docs directory or a general documentation heading. |
 | Contribution guide | 15 | A CONTRIBUTING file exists. |
 | Code of conduct | 7 | A CODE_OF_CONDUCT file exists. |
-| Security policy | 8 | A SECURITY file exists. |
 
 Limitations:
 
@@ -62,14 +61,14 @@ Whether reported problems get answered and resolved. Counts for 15% of the overa
 
 Limitations:
 
-- GitHub lists issues and pull requests together. The latest 100 are sampled, so a project with many pull requests has fewer issues to judge from.
+- Shares come from a sample: the latest 100 issues and pull requests together and, in busy projects, the latest 100 issues older than 30 days.
 - A comment from anyone, including a bot, counts as an answer.
 - Automatically closed issues count as resolved.
 - Trackers outside GitHub are not visible.
 
 ## Contributor activity
 
-How many people do the work, and how evenly it is shared. Counts for 15% of the overall score.
+How many people do the work, and how evenly it is shared. Counts for 10% of the overall score.
 
 | Check | Points | Rule |
 | --- | ---: | --- |
@@ -98,6 +97,22 @@ Limitations:
 
 - This is not legal advice, and no judgement is made about which licence is suitable.
 - Dependency licences and per-file licences are not inspected.
+
+## Security practices
+
+Whether problems can be reported privately and risky code is caught early. Counts for 10% of the overall score.
+
+| Check | Points | Rule |
+| --- | ---: | --- |
+| Security policy | 40 | A SECURITY file exists, here or in the owner's shared .github repository. |
+| Dependency updates | 40 | A Dependabot or Renovate configuration exists. Not scored without a dependency manifest. |
+| Security scanning | 20 | A workflow or settings file for a scanner such as CodeQL exists. Not scored if none is found, because scanning can be turned on without a file. |
+
+Limitations:
+
+- Checks for good habits. It does not look for vulnerabilities, and a high score does not mean that the code is safe.
+- Private vulnerability reporting and security alerts are not visible.
+- Updates managed by other tools, or settings shared across an organisation, can be missed.
 
 ## Repository organisation
 

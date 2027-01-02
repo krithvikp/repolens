@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 # Raise this when the report's shape or scoring changes, so old cached reports are ignored.
-REPORT_VERSION = 3
+REPORT_VERSION = 4
 
 CheckStatus = Literal["pass", "partial", "fail", "unknown", "not_applicable"]
 Priority = Literal["high", "medium", "low"]

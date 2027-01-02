@@ -5,15 +5,15 @@ from datetime import datetime, timedelta
 from app.analysis.issues import (
     MINIMUM_SAMPLE,
     closing_times,
+    combined,
     long_standing_finding,
     unanswered_finding,
 )
 from app.analysis.scoring import IndicatorBuilder, rising
 from app.analysis.text import ago, days_between, percent, plural
-from app.github.models import REVIEW_WINDOW, Release, RepositorySnapshot
+from app.github.models import PULL_GRACE, REVIEW_WINDOW, Release, RepositorySnapshot
 from app.schemas import Indicator, MaintenanceReport, ReviewActivity
 
-PULL_GRACE = timedelta(days=14)
 WEEKS_PER_PERIOD = 4
 PERIODS = 13
 MINIMUM_PERIODS = 3
@@ -114,11 +114,14 @@ def _check_pulls(builder: IndicatorBuilder, snapshot: RepositorySnapshot, now: d
     if pulls.value is None:
         builder.unknown("pull_resolution", pulls.why)
         return
-    due = [p for p in pulls.value.items if now - p.created_at > PULL_GRACE]
+    settled = snapshot.settled_pulls
+    due = [p for p in combined(pulls.value, settled) if now - p.created_at > PULL_GRACE]
     if len(due) < MINIMUM_SAMPLE:
         builder.unknown(
             "pull_resolution",
-            f"Only {plural(len(due), 'pull request')} older than 14 days to judge from. "
+            settled.why
+            if settled and settled.value is None
+            else f"Only {plural(len(due), 'pull request')} older than 14 days to judge from. "
             f"At least {MINIMUM_SAMPLE} are needed.",
         )
         return

@@ -32,6 +32,7 @@ AUTHOR_WINDOW = timedelta(days=90)
 SHOWN_CONTRIBUTORS = 8
 TREND_MONTHS = 12
 MINIMUM_MONTHS = 3
+STATISTICS_LIMIT = 100
 
 
 def people(contributors: Sequence[Contributor]) -> list[Contributor]:
@@ -46,7 +47,16 @@ def recent_authors(snapshot: RepositorySnapshot, now: datetime) -> tuple[int | N
     start = now - AUTHOR_WINDOW
     authors = {c.author for c in page.items if c.committed_at >= start and not c.is_bot}
     oldest = min((c.committed_at for c in page.items), default=now)
-    return len(authors), page.capped and oldest >= start
+    if not page.capped or oldest < start:
+        return len(authors), False
+    # There are more commits than one page holds. The statistics cover the 100 most active.
+    statistics = snapshot.contributor_weeks.value
+    if not statistics:
+        return len(authors), True
+    for entry in statistics:
+        if not entry.is_bot and any(count and week >= start for week, count in entry.weeks):
+            authors.add(entry.login)
+    return len(authors), len(statistics) >= STATISTICS_LIMIT
 
 
 def month_starts(now: datetime, count: int) -> list[date]:

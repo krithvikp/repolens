@@ -106,7 +106,9 @@ HEALTHY_TREE = [
     ".editorconfig",
     "pyproject.toml",
     ".github/CODE_OF_CONDUCT.md",
+    ".github/dependabot.yml",
     ".github/workflows/ci.yml",
+    ".github/workflows/codeql.yml",
     ".github/ISSUE_TEMPLATE/bug.yml",
     ".github/PULL_REQUEST_TEMPLATE.md",
     "src/widget/__init__.py",
@@ -185,6 +187,7 @@ class FakeGitHub:
                 {"tag_name": "v3.0.0", "published_at": None, "draft": True},
             ],
         }
+        self.top_level: list[str] = []
         self.set_tree(HEALTHY_TREE)
         self.issues = [
             *(issue(n, 40 + n, closed=30) for n in range(1, 11)),
@@ -221,6 +224,9 @@ class FakeGitHub:
             "x-ratelimit-reset": str(int((NOW + timedelta(hours=1)).timestamp())),
             **self.headers.get(path, {}),
         }
+        if path == f"{BASE}/git/trees/HEAD" and "recursive" not in query:
+            top = [{"path": p, "type": "blob"} for p in self.top_level]
+            return httpx.Response(200, json={"tree": top, "truncated": False}, headers=headers)
         if path in self.routes:
             result = self.routes[path]
             if isinstance(result, Exception):
@@ -236,14 +242,35 @@ class FakeGitHub:
             return httpx.Response(200, json=mixed, headers=headers)
         if path == f"{BASE}/pulls":
             return httpx.Response(200, json=self._select(self.pulls, query), headers=headers)
+        if path == "/search/issues":
+            return httpx.Response(200, json=self._search(query), headers=headers)
         return httpx.Response(404, json={"message": "Not Found"}, headers=headers)
+
+    def _search(self, query: httpx.QueryParams) -> dict[str, Any]:
+        """Understands the qualifiers that the collector uses, and no others."""
+        terms = query["q"].split()
+        assert terms.pop(0) == "repo:acme/widget"
+        pulls = [
+            {**p, "merged_at": None, "pull_request": {"merged_at": p["merged_at"]}}
+            for p in self.pulls
+        ]
+        items = {"is:issue": self.issues, "is:pr": pulls}[terms.pop(0)]
+        for term in terms:
+            name, value = term.split(":", 1)
+            if name == "is":
+                items = [i for i in items if i["state"] == value]
+            else:
+                assert value.startswith("<")
+                items = [i for i in items if i[f"{name}_at"] < value[1:]]
+        items = sorted(items, key=lambda i: i["created_at"], reverse=query["order"] == "desc")
+        return {"total_count": len(items), "incomplete_results": False, "items": items[:100]}
 
     @staticmethod
     def _select(items: list[dict[str, Any]], query: httpx.QueryParams) -> list[dict[str, Any]]:
         chosen = [i for i in items if query["state"] in ("all", i["state"])]
         return sorted(
             chosen, key=lambda i: i["created_at"], reverse=query.get("direction") != "asc"
-        )
+        )[:100]
 
     def http(self, **options: Any) -> httpx.AsyncClient:
         return httpx.AsyncClient(

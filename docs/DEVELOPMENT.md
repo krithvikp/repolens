@@ -30,7 +30,7 @@ frontend/src/
 
 CI runs all of these, then builds the containers and checks that they answer.
 
-Tests never use the network. `tests/fake_github.py` serves a healthy, invented repository, and each test changes only what it is about. To check against the real API, run `pytest -m live`. It uses your token if `REPOLENS_GITHUB_TOKEN` is set in the shell.
+Tests never use the network. `tests/fake_github.py` serves a healthy, invented repository, and each test changes only what it is about. To check against the real API, run `pytest -m live`. It uses your token if `REPOLENS_GITHUB_TOKEN` is set in the shell. Name other repositories in `LIVE_REPOSITORIES`, or start the "Live test" workflow from the Actions tab on GitHub.
 
 To run the storage tests on PostgreSQL too, set `TEST_DATABASE_URL`.
 

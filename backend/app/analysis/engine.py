@@ -12,6 +12,7 @@ from app.analysis.issues import analyse_issues
 from app.analysis.maintenance import analyse_maintenance, maintenance_report
 from app.analysis.recommendations import recommend
 from app.analysis.scoring import overall_score
+from app.analysis.security import analyse_security
 from app.analysis.structure import analyse_licence, analyse_organisation
 from app.github.client import RateLimit
 from app.github.models import RepositorySnapshot
@@ -39,12 +40,14 @@ def build_report(
     documentation = analyse_documentation(snapshot)
     maintenance = analyse_maintenance(snapshot, now)
     licence = analyse_licence(snapshot)
+    security = analyse_security(snapshot)
     indicators = [
         documentation,
         maintenance,
         analyse_issues(snapshot, open_issues, now),
         analyse_contributors(snapshot, now),
         licence,
+        security,
         analyse_organisation(snapshot),
         analyse_community(snapshot),
     ]
@@ -54,7 +57,7 @@ def build_report(
         repository=_summary(snapshot, open_issues),
         overall=overall_score(indicators),
         indicators=indicators,
-        documentation=documentation_checklist(documentation, licence),
+        documentation=documentation_checklist(documentation, licence, security),
         contributors=contributor_analytics(snapshot, now),
         maintenance=maintenance_report(snapshot, maintenance, now),
         recommendations=recommend(indicators, archived=snapshot.repository.archived),
@@ -109,11 +112,15 @@ def _data_gaps(snapshot: RepositorySnapshot) -> list[DataGap]:
         "Open pull request count": snapshot.open_pull_count,
         "Review comments": snapshot.review_comments,
         "Releases": snapshot.releases,
+        "Older issues": snapshot.settled_issues,
+        "Older pull requests": snapshot.settled_pulls,
+        "Long-standing issues": snapshot.long_standing_issues,
+        "Shared security policy": snapshot.shared_security_policy,
     }
     gaps = [
         DataGap(section=section, reason=resource.why, temporary=resource.temporary)
         for section, resource in resources.items()
-        if resource.value is None
+        if resource is not None and resource.value is None
     ]
     if snapshot.tree.value is not None and snapshot.tree.value.truncated:
         gaps.append(

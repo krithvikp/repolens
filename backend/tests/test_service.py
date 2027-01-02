@@ -96,8 +96,8 @@ def test_history_says_which_checks_changed_the_score(harness) -> None:
     history = harness.run(after=1000).history
     assert history[1].score < history[0].score
     change = history[1].changes[0]
-    assert (change.id, change.before, change.after) == ("security", 8, 0)
-    assert change.detail == "No SECURITY file was found in this repository."
+    assert (change.id, change.before, change.after) == ("security", 40, 0)
+    assert change.detail == "No SECURITY file was found."
     assert harness.run().history == history, "cached reports have it too"
 
 
