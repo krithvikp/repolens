@@ -57,6 +57,7 @@ def test_disabled_issues_are_not_applicable(github, analyse) -> None:
 def test_capped_old_issues_are_a_minimum(github, analyse) -> None:
     github.issues = [issue(n, 500 + n, updated=400) for n in range(99)]
     more_pages(github, f"{BASE}/issues")
+    github.fail("/search/issues", 422)
     report = analyse()
     assert check(report, "long_standing").status == "unknown"
     assert report.maintenance.long_standing.is_minimum
@@ -69,6 +70,58 @@ def test_capped_page_that_reaches_new_issues_is_exact(github, analyse) -> None:
     report = analyse()
     assert check(report, "long_standing").detail.startswith("1 of 200 open issues")
     assert not report.maintenance.long_standing.is_minimum
+
+
+# Busy repositories, whose latest 100 items are all only days old
+
+
+def test_busy_repository_is_judged_on_older_issues(github, analyse) -> None:
+    github.issues = [issue(n, n / 50, comments=0) for n in range(1, 101)]
+    github.issues += [issue(n, 31 + n / 50, closed=20) for n in range(101, 181)]
+    github.issues += [issue(n, 31 + n / 50, comments=0) for n in range(181, 201)]
+    more_pages(github, f"{BASE}/issues")
+    report = analyse()
+    assert check(report, "resolution").detail.startswith("80 of 100 sampled issues")
+    assert check(report, "response").detail.startswith("20 of 100 sampled issues")
+    assert report.maintenance.closed_sample_size == 80
+    assert report.maintenance.unanswered.is_minimum
+
+
+def test_busy_repository_is_judged_on_older_pull_requests(github, analyse) -> None:
+    github.pulls = [pull(n, n / 50, state="open") for n in range(1, 101)]
+    github.pulls += [pull(n, 20 + n / 50) for n in range(101, 161)]
+    more_pages(github, f"{BASE}/pulls")
+    detail = check(analyse(), "pull_resolution").detail
+    assert detail.startswith("60 of 60 sampled pull requests")
+    assert detail.endswith("60 of them merged.")
+
+
+def test_many_old_issues_are_counted_exactly(github, analyse) -> None:
+    github.issues = [issue(n, 500 + n, updated=400) for n in range(150)]
+    github.issues += [issue(n, 10) for n in range(150, 200)]
+    github.routes[BASE]["open_issues_count"] = 202
+    more_pages(github, f"{BASE}/issues")
+    report = analyse()
+    assert check(report, "long_standing").detail.startswith("150 of 200 open issues")
+    assert report.maintenance.long_standing.count == 150
+    assert not report.maintenance.long_standing.is_minimum
+    assert len(report.maintenance.long_standing.examples) == 10
+
+
+def test_quiet_repository_is_not_searched(github, analyse) -> None:
+    analyse()
+    assert not [r for r in github.requests if r.url.path == "/search/issues"]
+
+
+def test_search_limit_is_a_temporary_gap_not_a_failure(github, analyse) -> None:
+    github.issues = [issue(n, n / 50) for n in range(1, 101)]
+    more_pages(github, f"{BASE}/issues")
+    github.fail("/search/issues", 403, "API rate limit exceeded")
+    report = analyse()
+    assert check(report, "resolution").status == "unknown"
+    assert "search limit" in check(report, "resolution").detail
+    assert [g.temporary for g in report.data_gaps if g.section == "Older issues"] == [True]
+    assert report.overall.score is not None
 
 
 # Maintenance
@@ -189,10 +242,19 @@ def test_recent_authors(analyse) -> None:
 
 def test_recent_authors_can_be_a_minimum(github, analyse) -> None:
     github.routes[f"{BASE}/commits"] = [commit("ana", 1)] * 100
+    github.routes[f"{BASE}/stats/contributors"] = []
     more_pages(github, f"{BASE}/commits")
     report = analyse()
     assert report.contributors.recent_authors_is_minimum
     assert check(report, "recent_authors").status == "unknown"
+
+
+def test_statistics_complete_the_recent_authors(github, analyse) -> None:
+    github.routes[f"{BASE}/commits"] = [commit("ana", 1)] * 100
+    more_pages(github, f"{BASE}/commits")
+    report = analyse()
+    assert check(report, "recent_authors").detail.startswith("2 people committed")
+    assert not report.contributors.recent_authors_is_minimum
 
 
 def test_solo_project(github, analyse) -> None:

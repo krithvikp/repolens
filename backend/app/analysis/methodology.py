@@ -42,7 +42,7 @@ _RULES = (
     IndicatorRule(
         id="documentation",
         label="Documentation",
-        weight=20,
+        weight=15,
         summary="Whether a newcomer can install, use and contribute to the project.",
         checks={
             "readme": CheckRule("README", 20, "A README exists."),
@@ -53,26 +53,25 @@ _RULES = (
             ),
             "installation": CheckRule(
                 "Installation instructions",
-                15,
+                18,
                 "Full points for an installation heading in the README or an installation page. "
                 "Half for an install command without a heading.",
             ),
             "usage": CheckRule(
                 "Usage examples",
-                15,
+                17,
                 "Full points for a usage heading in the README, a guide or tutorial in docs, or an "
                 "examples directory. Half for a code block without a heading.",
             ),
             "api_docs": CheckRule(
                 "API documentation",
-                10,
+                13,
                 "Full points for an API or reference heading, an API page, an OpenAPI file or a "
                 "documentation site configuration. Half for a docs directory or a general "
                 "documentation heading.",
             ),
             "contributing": CheckRule("Contribution guide", 15, "A CONTRIBUTING file exists."),
             "code_of_conduct": CheckRule("Code of conduct", 7, "A CODE_OF_CONDUCT file exists."),
-            "security": CheckRule("Security policy", 8, "A SECURITY file exists."),
         },
         limitations=(
             "Checks whether documentation exists, not whether it is accurate or well written.",
@@ -146,8 +145,8 @@ _RULES = (
             ),
         },
         limitations=(
-            "GitHub lists issues and pull requests together. The latest 100 are sampled, so a "
-            "project with many pull requests has fewer issues to judge from.",
+            "Shares come from a sample: the latest 100 issues and pull requests together and, in "
+            "busy projects, the latest 100 issues older than 30 days.",
             "A comment from anyone, including a bot, counts as an answer.",
             "Automatically closed issues count as resolved.",
             "Trackers outside GitHub are not visible.",
@@ -156,7 +155,7 @@ _RULES = (
     IndicatorRule(
         id="contributors",
         label="Contributor activity",
-        weight=15,
+        weight=10,
         summary="How many people do the work, and how evenly it is shared.",
         checks={
             "recent_authors": CheckRule(
@@ -201,6 +200,38 @@ _RULES = (
         limitations=(
             "This is not legal advice, and no judgement is made about which licence is suitable.",
             "Dependency licences and per-file licences are not inspected.",
+        ),
+    ),
+    IndicatorRule(
+        id="security",
+        label="Security practices",
+        weight=10,
+        summary="Whether problems can be reported privately and risky code is caught early.",
+        checks={
+            "security": CheckRule(
+                "Security policy",
+                40,
+                "A SECURITY file exists, here or in the owner's shared .github repository.",
+            ),
+            "dependency_updates": CheckRule(
+                "Dependency updates",
+                40,
+                "A Dependabot or Renovate configuration exists. Not scored without a dependency "
+                "manifest.",
+            ),
+            "security_scanning": CheckRule(
+                "Security scanning",
+                20,
+                "A workflow or settings file for a scanner such as CodeQL exists. Not scored if "
+                "none is found, because scanning can be turned on without a file.",
+            ),
+        },
+        limitations=(
+            "Checks for good habits. It does not look for vulnerabilities, and a high score does "
+            "not mean that the code is safe.",
+            "Private vulnerability reporting and security alerts are not visible.",
+            "Updates managed by other tools, or settings shared across an organisation, can be "
+            "missed.",
         ),
     ),
     IndicatorRule(

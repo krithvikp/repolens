@@ -5,20 +5,36 @@ from statistics import median
 
 from app.analysis.scoring import IndicatorBuilder, falling, rising
 from app.analysis.text import percent, plural
-from app.github.models import Fetched, Issue, Page, RepositorySnapshot
+from app.github.models import (
+    LONG_STANDING_AGE,
+    LONG_STANDING_QUIET,
+    RESOLUTION_GRACE,
+    Fetched,
+    Issue,
+    Page,
+    PullRequest,
+    RepositorySnapshot,
+)
 from app.schemas import Indicator, IssueFinding, IssueReference
 
 MINIMUM_SAMPLE = 5
-RESOLUTION_GRACE = timedelta(days=30)
 RESPONSE_GRACE = timedelta(days=14)
-LONG_STANDING_AGE = timedelta(days=365)
-LONG_STANDING_QUIET = timedelta(days=180)
 MAX_EXAMPLES = 10
 NO_TRACKER = "GitHub issues are turned off for this repository."
 
 
 def _too_few(count: int, noun: str) -> str:
     return f"Only {plural(count, noun)} to judge from. At least {MINIMUM_SAMPLE} are needed."
+
+
+def combined[T: (Issue, PullRequest)](
+    recent: Page[T], settled: Fetched[Page[T]] | None
+) -> tuple[T, ...]:
+    """The latest items, and the older ones that were read because those were too new."""
+    unique: dict[int, T] = {i.number: i for i in recent.items}
+    if settled and settled.value:
+        unique.update((i.number, i) for i in settled.value.items)
+    return tuple(unique.values())
 
 
 def is_long_standing(issue: Issue, now: datetime) -> bool:
@@ -51,16 +67,21 @@ def analyse_issues(
         builder.unknown("resolution", recent.why)
         builder.unknown("response", recent.why)
     else:
-        _check_resolution(builder, recent.value.items, now)
-        _check_response(builder, recent.value.items, now)
-    _check_long_standing(builder, snapshot.oldest_open_issues, open_issues, now)
+        settled = snapshot.settled_issues
+        issues = combined(recent.value, settled)
+        gap = settled.why if settled and settled.value is None else None
+        _check_resolution(builder, issues, now, gap)
+        _check_response(builder, issues, now, gap)
+    _check_long_standing(builder, snapshot, open_issues, now)
     return builder.build()
 
 
-def _check_resolution(builder: IndicatorBuilder, issues: tuple[Issue, ...], now: datetime) -> None:
+def _check_resolution(
+    builder: IndicatorBuilder, issues: tuple[Issue, ...], now: datetime, gap: str | None
+) -> None:
     due = [i for i in issues if now - i.created_at > RESOLUTION_GRACE]
     if len(due) < MINIMUM_SAMPLE:
-        builder.unknown("resolution", _too_few(len(due), "issue") + " (Older than 30 days.)")
+        builder.unknown("resolution", gap or _too_few(len(due), "issue") + " (Older than 30 days.)")
         return
     closed = sum(not i.is_open for i in due)
     builder.graded(
@@ -71,10 +92,12 @@ def _check_resolution(builder: IndicatorBuilder, issues: tuple[Issue, ...], now:
     )
 
 
-def _check_response(builder: IndicatorBuilder, issues: tuple[Issue, ...], now: datetime) -> None:
+def _check_response(
+    builder: IndicatorBuilder, issues: tuple[Issue, ...], now: datetime, gap: str | None
+) -> None:
     due = [i for i in issues if now - i.created_at > RESPONSE_GRACE]
     if len(due) < MINIMUM_SAMPLE:
-        builder.unknown("response", _too_few(len(due), "issue") + " (Older than 14 days.)")
+        builder.unknown("response", gap or _too_few(len(due), "issue") + " (Older than 14 days.)")
         return
     silent = sum(is_unanswered(i, now) for i in due)
     builder.graded(
@@ -86,8 +109,9 @@ def _check_response(builder: IndicatorBuilder, issues: tuple[Issue, ...], now: d
 
 
 def _check_long_standing(
-    builder: IndicatorBuilder, oldest: Fetched[Page[Issue]], total: int | None, now: datetime
+    builder: IndicatorBuilder, snapshot: RepositorySnapshot, total: int | None, now: datetime
 ) -> None:
+    oldest = snapshot.oldest_open_issues
     if oldest.value is None:
         builder.unknown("long_standing", oldest.why)
         return
@@ -98,8 +122,11 @@ def _check_long_standing(
     if total < MINIMUM_SAMPLE:
         builder.unknown("long_standing", _too_few(total, "open issue"))
         return
+    searched = snapshot.long_standing_issues
     stale = sum(is_long_standing(i, now) for i in oldest.value.items)
-    if not old_issues_all_read(oldest.value, now):
+    if searched and searched.value and searched.value.total is not None:
+        stale = min(searched.value.total, total)
+    elif not old_issues_all_read(oldest.value, now):
         builder.unknown(
             "long_standing",
             f"At least {plural(stale, 'open issue')} fit, but there are more old issues than "
@@ -121,6 +148,14 @@ def long_standing_finding(snapshot: RepositorySnapshot, now: datetime) -> IssueF
     page = snapshot.oldest_open_issues
     if page.value is None:
         return IssueFinding(count=None, is_minimum=False, examples=[], explanation=page.why)
+    searched = snapshot.long_standing_issues
+    if searched and searched.value:
+        return _finding(
+            list(searched.value.items),
+            is_minimum=False,
+            meaning=meaning,
+            count=searched.value.total,
+        )
     found = [i for i in page.value.items if is_long_standing(i, now)]
     return _finding(found, is_minimum=not old_issues_all_read(page.value, now), meaning=meaning)
 
@@ -133,7 +168,8 @@ def unanswered_finding(snapshot: RepositorySnapshot, now: datetime) -> IssueFind
     )
     if not snapshot.repository.has_issues:
         return IssueFinding(count=None, is_minimum=False, examples=[], explanation=NO_TRACKER)
-    pages = [p.value for p in (snapshot.oldest_open_issues, snapshot.recent_issues) if p.value]
+    sources = (snapshot.oldest_open_issues, snapshot.recent_issues, snapshot.settled_issues)
+    pages = [p.value for p in sources if p and p.value]
     if not pages:
         return IssueFinding(
             count=None,
@@ -151,9 +187,11 @@ def unanswered_finding(snapshot: RepositorySnapshot, now: datetime) -> IssueFind
     )
 
 
-def _finding(issues: list[Issue], *, is_minimum: bool, meaning: str) -> IssueFinding:
+def _finding(
+    issues: list[Issue], *, is_minimum: bool, meaning: str, count: int | None = None
+) -> IssueFinding:
     return IssueFinding(
-        count=len(issues),
+        count=len(issues) if count is None else count,
         is_minimum=is_minimum,
         examples=[
             IssueReference(
@@ -175,7 +213,7 @@ def closing_times(snapshot: RepositorySnapshot) -> tuple[float | None, int]:
     page = snapshot.recent_issues.value
     days = [
         (i.closed_at - i.created_at).total_seconds() / 86400
-        for i in (page.items if page else ())
+        for i in (combined(page, snapshot.settled_issues) if page else ())
         if i.closed_at is not None
     ]
     if len(days) < MINIMUM_SAMPLE:

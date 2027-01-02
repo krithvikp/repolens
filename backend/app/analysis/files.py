@@ -90,6 +90,14 @@ CODE_STYLE = (
 )
 # These can hold formatter and linter settings, but RepoLens only reads file names.
 MAY_HOLD_CODE_STYLE = r"pyproject\.toml|setup\.cfg|package\.json"
+DEPENDENCY_UPDATES = (
+    r"\.github/dependabot\.ya?ml|(?:\.github/|\.gitlab/)?renovate\.json5?|\.renovaterc(?:\.json5?)?"
+)
+SECURITY_SCANNING = (
+    r"\.github/workflows/(?:[^/]*[-_.])?(?:codeql|code[-_]?scanning|scorecards?|semgrep|snyk|trivy"
+    r"|zizmor|bandit|gosec|security)(?:[-_.][^/]*)?\.ya?ml"
+    r"|\.semgrep\.ya?ml|\.snyk|sonar-project\.properties"
+)
 GITIGNORE = r"\.gitignore"
 ISSUE_TEMPLATE = (
     r"(?:\.github/|docs/)?issue_template(?:\.\w+)?"

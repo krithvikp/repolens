@@ -4,7 +4,7 @@
 
 1. A route validates the address and calls `AnalysisService`.
 2. The service returns a saved report if it is recent enough.
-3. Otherwise `RepositoryCollector` makes about 15 requests to GitHub and returns a `RepositorySnapshot`.
+3. Otherwise `RepositoryCollector` makes about 15 requests to GitHub, plus up to three searches for busy repositories, and returns a `RepositorySnapshot`.
 4. `build_report` turns the snapshot into a report.
 5. The service saves the report, adds its score to the history and returns both.
 

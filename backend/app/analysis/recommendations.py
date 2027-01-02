@@ -93,6 +93,22 @@ ADVICE = {
         ),
         f"{GITHUB_DOCS}/code-security/getting-started/adding-a-security-policy-to-your-repository",
     ),
+    "dependency_updates": Advice(
+        "Automate dependency updates",
+        "Outdated dependencies are a common way for known vulnerabilities to get in.",
+        (
+            "Add .github/dependabot.yml with an entry for each package manager.",
+            "Group minor updates, so that they arrive as a few pull requests.",
+            "Let CI test each update before you merge it.",
+        ),
+        f"{GITHUB_DOCS}/code-security/dependabot/dependabot-version-updates/configuring-dependabot-version-updates",
+    ),
+    "security_scanning": Advice(
+        "Scan the code for security problems",
+        "A scanner catches common mistakes before they are released.",
+        ("Turn on code scanning in the repository's security settings.",),
+        f"{GITHUB_DOCS}/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning",
+    ),
     "last_commit": Advice(
         "Say whether the project is still maintained",
         "With no recent commits, users cannot tell a finished project from a neglected one.",

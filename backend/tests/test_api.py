@@ -23,7 +23,7 @@ def test_analyse_by_url(api) -> None:
     body = response.json()
     assert body["cached"] is False
     assert body["report"]["repository"]["stars"] == 1234
-    assert len(body["report"]["indicators"]) == 7
+    assert len(body["report"]["indicators"]) == 8
 
 
 def test_analyse_by_name_uses_the_saved_report(api) -> None:
@@ -83,7 +83,7 @@ def test_unexpected_errors_are_not_exposed(api, github) -> None:
 
 def test_methodology(api) -> None:
     body = api.get("/api/v1/methodology").json()
-    assert len(body["indicators"]) == 7
+    assert len(body["indicators"]) == 8
     assert body["scoring"]
 
 

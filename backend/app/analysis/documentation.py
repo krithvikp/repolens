@@ -97,12 +97,6 @@ def analyse_documentation(snapshot: RepositorySnapshot) -> Indicator:
         missing="No CODE_OF_CONDUCT file was found.",
         inherited=profile is not None and profile.code_of_conduct,
     )
-    check_file(
-        builder,
-        "security",
-        finder.community_file(patterns.SECURITY),
-        missing="No SECURITY file was found in this repository.",
-    )
     return builder.build()
 
 
@@ -204,10 +198,12 @@ _CHECKLIST = (
 
 
 def documentation_checklist(
-    documentation: Indicator, licence: Indicator
+    documentation: Indicator, licence: Indicator, security: Indicator
 ) -> list[DocumentationItem]:
-    """The documentation report. The licence file is scored under its own indicator."""
-    checks: dict[str, Check] = {c.id: c for c in (*documentation.checks, *licence.checks)}
+    """The documentation report. Two of its items are scored under their own indicators."""
+    checks: dict[str, Check] = {
+        c.id: c for c in (*documentation.checks, *licence.checks, *security.checks)
+    }
     items = []
     for check_id in _CHECKLIST:
         check, advice = checks[check_id], ADVICE[check_id]

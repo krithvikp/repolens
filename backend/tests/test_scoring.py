@@ -82,7 +82,7 @@ def test_healthy_repository(analyse) -> None:
     report = analyse()
     assert report.overall.score is not None
     assert report.overall.score >= 90
-    assert report.overall.scored_indicators == 7
+    assert report.overall.scored_indicators == 8
     assert report.data_gaps == []
 
 

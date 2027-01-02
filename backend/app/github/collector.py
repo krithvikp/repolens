@@ -4,13 +4,18 @@ import asyncio
 import base64
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
+from app.analysis import files as patterns
 from app.errors import GitHubRateLimited, GitHubUnavailable, RepositoryNotFound
 from app.github.client import GitHubClient, GitHubRequestFailed, GitHubResponse, RateLimit
 from app.github.models import (
+    LONG_STANDING_AGE,
+    LONG_STANDING_QUIET,
+    PULL_GRACE,
+    RESOLUTION_GRACE,
     REVIEW_WINDOW,
     Commit,
     CommunityProfile,
@@ -34,8 +39,11 @@ from app.github.urls import RepositoryRef
 logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 100
-# Requests made after the first one, including the occasional contributor count.
-REQUESTS_PER_ANALYSIS = 15
+# The most requests made after the first one. Searches have a rate limit of their own.
+REQUESTS_PER_ANALYSIS = 17
+# Look further back when the latest page has fewer items than this that are old enough to judge.
+ENOUGH_SETTLED = 20
+SEARCH_LIMITED = "GitHub's search limit was reached. Re-analyse in a minute."
 PENDING_REASON = "GitHub is still calculating these statistics. Re-analyse in a few minutes."
 # Accounts that only automation uses, but that GitHub lists as ordinary users.
 AUTOMATION = frozenset({"bors", "claude", "copilot", "cursoragent", "k8s-ci-robot", "web-flow"})
@@ -88,7 +96,8 @@ class RepositoryCollector:
             repository = _repository(data)
         except (KeyError, TypeError, ValueError) as error:
             raise GitHubUnavailable("GitHub sent a response that could not be read.") from error
-        return Collected(await self._collect_details(repository, now), limit)
+        snapshot = await self._collect_details(repository, now)
+        return Collected(await self._fill_gaps(snapshot, now), limit)
 
     async def _collect_details(
         self, repository: RepositoryInfo, now: datetime
@@ -136,6 +145,99 @@ class RepositoryCollector:
             releases=releases.result(),
         )
 
+    async def _fill_gaps(self, snapshot: RepositorySnapshot, now: datetime) -> RepositorySnapshot:
+        """Ask more precise questions where the first answers were not enough.
+
+        The latest 100 issues of a busy repository are all a few days old, which is too
+        new to tell whether they get resolved.
+        """
+        repository = snapshot.repository
+        base = f"/repos/{repository.owner}/{repository.name}"
+        scope = f"repo:{repository.owner}/{repository.name}"
+        loads: dict[str, tuple[str, Callable[[str], Awaitable[Any]]]] = {}
+
+        if repository.has_issues:
+            if _needs_older(snapshot.recent_issues.value, now - RESOLUTION_GRACE):
+                query = f"{scope} is:issue created:<{_stamp(now - RESOLUTION_GRACE)}"
+                loads["settled_issues"] = (
+                    "older issues",
+                    lambda _: self._search(query, _issue, order="desc"),
+                )
+            oldest = snapshot.oldest_open_issues.value
+            year_ago = now - LONG_STANDING_AGE
+            if (
+                oldest
+                and oldest.capped
+                and not (oldest.items and oldest.items[-1].created_at >= year_ago)
+            ):
+                stale = (
+                    f"{scope} is:issue is:open created:<{_stamp(year_ago)} "
+                    f"updated:<{_stamp(now - LONG_STANDING_QUIET)}"
+                )
+                loads["long_standing_issues"] = (
+                    "long-standing issues",
+                    lambda _: self._search(stale, _issue, order="asc"),
+                )
+        if _needs_older(snapshot.recent_pulls.value, now - PULL_GRACE):
+            pulls = f"{scope} is:pr created:<{_stamp(now - PULL_GRACE)}"
+            loads["settled_pulls"] = (
+                "older pull requests",
+                lambda _: self._search(pulls, _pull, order="desc"),
+            )
+        tree = snapshot.tree.value
+        if tree and not tree.truncated and not _has_security_policy(tree):
+            loads["shared_security_policy"] = (
+                "shared security policy",
+                lambda _: self._shared_security_policy(repository.owner),
+            )
+
+        try:
+            async with asyncio.TaskGroup() as group:
+                tasks = {
+                    field: group.create_task(_guard(name, load, base))
+                    for field, (name, load) in loads.items()
+                }
+        except* GitHubRateLimited as group_error:
+            limited = next(e for e in group_error.exceptions if isinstance(e, GitHubRateLimited))
+            raise limited from None
+        found: dict[str, Any] = {field: task.result() for field, task in tasks.items()}
+        return replace(snapshot, **found)
+
+    async def _search[T](
+        self, query: str, parse: Callable[[dict[str, Any]], T], *, order: str
+    ) -> Page[T]:
+        try:
+            response = await self._client.get(
+                "/search/issues",
+                {"q": query, "sort": "created", "order": order, "per_page": PAGE_SIZE},
+            )
+        except GitHubRateLimited as error:
+            # Searches are limited per minute, so this must not stop the whole analysis.
+            raise GitHubUnavailable(SEARCH_LIMITED) from error
+        if response.data["incomplete_results"]:
+            raise GitHubUnavailable("GitHub could not finish the search. Re-analyse in a minute.")
+        return Page(
+            tuple(parse(i) for i in response.data["items"]),
+            response.has_next,
+            total=response.data["total_count"],
+        )
+
+    async def _shared_security_policy(self, owner: str) -> bool:
+        """Whether the owner shares a policy with all of their repositories.
+
+        GitHub only uses the defaults of a public repository called ".github".
+        """
+        path = f"/repos/{owner}/.github"
+        try:
+            data = (await self._client.get(path)).data
+            if data.get("private", True) or data.get("visibility", "public") != "public":
+                return False
+            return _has_security_policy(await self._tree(path))
+        except GitHubRequestFailed as error:
+            if error.status == 404:
+                return False
+            raise
+
     async def _tree(self, base: str) -> FileTree:
         try:
             response = await self._client.get(f"{base}/git/trees/HEAD", {"recursive": 1})
@@ -144,7 +246,15 @@ class RepositoryCollector:
                 return FileTree((), truncated=False)
             raise
         paths = tuple(e["path"] for e in response.data["tree"] if e["type"] == "blob")
-        return FileTree(paths, truncated=bool(response.data["truncated"]))
+        truncated = bool(response.data["truncated"])
+        if truncated:
+            # The list was cut off part-way, so read the top level, where key files live.
+            try:
+                top = (await self._client.get(f"{base}/git/trees/HEAD")).data["tree"]
+            except (GitHubRequestFailed, GitHubUnavailable):
+                top = []
+            paths = tuple(dict.fromkeys((*paths, *(e["path"] for e in top if e["type"] == "blob"))))
+        return FileTree(paths, truncated=truncated)
 
     async def _readme(self, base: str) -> Readme:
         try:
@@ -244,7 +354,7 @@ class RepositoryCollector:
             {
                 "sort": "created",
                 "direction": "desc",
-                "since": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "since": _stamp(since),
                 "per_page": PAGE_SIZE,
             },
         )
@@ -291,6 +401,20 @@ async def _guard[T](name: str, load: Callable[[str], Awaitable[T]], base: str) -
 def _require_ready(response: GitHubResponse) -> None:
     if response.status == 202:
         raise StatisticsPending
+
+
+def _needs_older(page: Page[Issue] | Page[PullRequest] | None, cutoff: datetime) -> bool:
+    if page is None or not page.capped:
+        return False
+    return sum(i.created_at < cutoff for i in page.items) < ENOUGH_SETTLED
+
+
+def _has_security_policy(tree: FileTree) -> bool:
+    return patterns.RepositoryFiles(tree).community_file(patterns.SECURITY) is not None
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _time(value: str) -> datetime:
@@ -368,12 +492,14 @@ def _issue(data: dict[str, Any]) -> Issue:
 
 
 def _pull(data: dict[str, Any]) -> PullRequest:
+    # Search results are issues, with the merge time in a "pull_request" object.
+    merged_at = data.get("merged_at") or (data.get("pull_request") or {}).get("merged_at")
     return PullRequest(
         number=data["number"],
         is_open=data["state"] == "open",
         created_at=_time(data["created_at"]),
         closed_at=_optional_time(data.get("closed_at")),
-        merged_at=_optional_time(data.get("merged_at")),
+        merged_at=_optional_time(merged_at),
         author=_login(data.get("user")),
         is_bot=_is_bot(data.get("user")),
         is_external=data.get("author_association") not in INSIDERS,
